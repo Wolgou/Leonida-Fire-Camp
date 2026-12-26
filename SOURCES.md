@@ -1,0 +1,43 @@
+# Références techniques
+
+Sources publiques consultées le 26/12/2026. Les dépôts sont mouvants : snapshots main identifiés par leurs arbres GitHub.
+
+- VISE main, arbre 7dfdc11b2123dc3cf6a613cf1873e6679faa2f30 : https://github.com/letilav0/VISE
+- [Guide de modding](https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md)
+- [Cookbook Luau](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md) : buffers alignés, handles 16 octets, valeurs v3 retournées séparément, hash MM3 64 bits, création suivie asynchrone.
+- [Catalogue de natives](https://github.com/letilav0/VISE/blob/main/profiles/natives.1.0.2.1.json) et [correctifs ABI](https://github.com/letilav0/VISE/blob/main/docs/ragetools-pr-patches.json) ; [index de vérification](https://github.com/letilav0/VISE/blob/main/site/data/natives-index.json).
+- [Définitions du SDK](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) et [validateur](https://github.com/letilav0/VISE/blob/main/scripts/validate-luau-scripts.py).
+- [Cookbook VISE tag v0.9.1](https://github.com/letilav0/VISE/blob/v0.9.1/docs/luau-cookbook.md) : création simple, sans handle suivi.
+- ViceHook main, arbre c6df5f9a864b6bc178147325fc9d7fe557a087d8 : https://github.com/0x000NULL/vicehook
+- [Compatibilité ViceLuau](https://github.com/0x000NULL/vicehook/blob/main/docs/luau.md), [port depuis VISE](https://github.com/0x000NULL/vicehook/blob/main/docs/porting/from-vise.md).
+- [Création d'entités Lua](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-spawning.md), [appels et buffers](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-natives.md), [en-têtes des natives](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/natives.h).
+- [Catalogue de modèles ViceMenu](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) : prop_am_firepit_01a = 0x646A358B3DDA9471 ; prop_am_firewood_pile_01a = 0x1DDB3A7468127EE6. Modèles identifiés, non vérifiés visuellement.
+- [GTA VI Explorer — Effects](https://six.mics.dev/effects) : ent_amb_fire_campfire, dictionnaire ent_core_amb.
+- [Signalement Kerosene #150 — feu/particules](https://git.gtahub.st/github/ACDevkit--Kerosene/issues/150) : risque de rendu absent sur 1.0.2.1.
+- [Luau compiler officiel 0.751](https://github.com/luau-lang/luau/releases/tag/0.751).
+
+## Signatures essentielles recoupées
+
+Notation VISE (le pont Lua natif ViceHook utilise des tables Vector3 et des entités typées).
+
+| Appel | Signature | Base |
+|---|---|---|
+| PLAYER::PLAYER_PED_ID | ->h | SDK |
+| ENTITY::GET_ENTITY_COORDS | h,b->v3 | cookbook |
+| ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS | h,v3->v3 | en-tête |
+| PED::IS_PED_IN_ANY_VEHICLE | h,b,b,b->b | en-tête |
+| MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD | v3,buf,buf->b | index ABI : normal alignée 16 octets |
+| STREAMING::IS_MODEL_IN_CDIMAGE | u64->b | correctif ABI |
+| VISE::_CREATE_OBJECT_TRACKED | u64,v3,b->u32 | cookbook main |
+| VISE::_CREATE_RESULT | u32->i32,h | cookbook main |
+| VISE::_CREATE_RELEASE | u32-> | cookbook main |
+| ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY | h,b->b | exemple VISE |
+| ENTITY::DELETE_ENTITY | buf-> | cookbook, handle dans buffer |
+| STREAMING::REQUEST_NAMED_PTFX_ASSET | u32-> | en-tête |
+| STREAMING::HAS_NAMED_PTFX_ASSET_LOADED | u32->b | en-tête |
+| GRAPHICS::USE_PARTICLE_FX_ASSET | i32-> | en-tête |
+| GRAPHICS::_START_PTFX_LOOPED_AT_COORD | i32,v3,v3,f32,b,b,b,b,i32->i32 | correctif ABI et hash 0x98DF1D7AC33CD18C |
+| GRAPHICS::STOP_PARTICLE_FX_LOOPED | i32-> | correctif ABI (2e cellule ignorée ; SDK ViceHook demande encore bool) |
+| GRAPHICS::DRAW_LIGHT_WITH_RANGE | v3,i32,i32,i32,f32,f32-> | en-tête |
+
+Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur toutes les versions. Les valeurs sémantiques non documentées du démarrage PTFX sont expérimentales (flags false, dernier int 0). Le code source original du mod n'embarque pas les dépôts ni leurs assets.

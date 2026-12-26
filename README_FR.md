@@ -1,0 +1,62 @@
+# Leonida Campfire v0.1.0 — prototype expérimental
+
+Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
+Pas de binaire, de DLL, de fichier de jeu, d'installateur ou de désactivation antivirus dans cette archive.
+
+## Fonctionnement
+* F7 : prépare un camp à environ trois mètres devant le joueur, à pied.
+* Le sol et la pente sont sondés aux deux points, avec attente du chargement des collisions.
+* Le foyer (prop_am_firepit_01a) et le tas de bûches (prop_am_firewood_pile_01a) sont créés séparément et immobilisés après placement au sol.
+* Un effet visuel de feu de camp est demandé avec ent_core_amb / ent_amb_fire_campfire, suivi par son identifiant ; une lumière orange vacillante est dessinée à chaque tick.
+* F8 : éteint l'effet, supprime uniquement les objets créés par ce mod et libère la demande de dictionnaire PTFX. Un seul camp à la fois.
+* Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
+* Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
+
+## Choisir UNE seule édition
+
+| Installation | Fichiers à utiliser | Prérequis |
+|---|---|---|
+| VISE | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
+
+VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.
+**VISE 0.9.1 (20 décembre 2026)** : la version taguée ne documente que la création sans retour du handle. Cette édition du mod refuse de créer si les extensions suivies ne sont pas exposées. Ne pas remplacer ses propres fichiers système avec des binaires inconnus.
+**ViceLuau seul** : le pont supporte de nombreuses fonctions VISE, mais pas les extensions de création suivie dans sa documentation actuelle. La variante VISE n'est donc pas annoncée comme compatible ViceLuau. Utiliser l'édition ViceHook Lua si la version est suffisante.
+
+### A — VISE
+1. Fermer le jeu, sauvegarder les sauvegardes et la configuration du chargeur.
+2. Partir d'une installation VISE déjà fonctionnelle, comprenant vise-luau.asi.
+3. Copier uniquement le fichier scripts/leonida_campfire.luau de cette archive dans le scripts_dir configuré dans vise.ini (par défaut : scripts/ à la racine du dossier runner VISE).
+4. Démarrer en histoire hors ligne, consulter vise.log pour le message [Campfire].
+5. Se rendre sur un terrain plat, sec, ouvert, loin des PNJ et véhicules. F7, attendre le message « Feu allume », puis F8.
+6. Si le log affiche « API de creation suivie/PTFX indisponible », la version n'expose pas les extensions nécessaires : arrêter le test au lieu d'appeler directement les natives asynchrones.
+
+### B — ViceHook (Lua natif)
+1. Vérifier la version >= 0.31.0, et que le chargeur Lua de ViceHook fonctionne.
+2. Dans le dossier mods utilisé par ViceHook (celui qui contient ses plugins), copier le dossier entier vicehook/scripts/leonida_campfire dans scripts/.
+3. Vérifier que les fichiers se trouvent à <mods>/scripts/leonida_campfire/main.lua et manifest.ini.
+4. Redémarrer et vérifier ViceHook.log. F7 et F8 comme ci-dessus.
+5. Les fonctions vh.spawn_object et vh.delete_entity appartiennent à ViceHook Lua ; aucun ViceLuau.asi supplémentaire n'est requis pour cette variante.
+
+Si F7 ou F8 est déjà affecté à un autre mod (freecam VISE par exemple), modifier createKey / removeKey dans CFG (VISE) ou C (ViceHook) **jeu fermé**. Le log et les commentaires utilisent les touches par défaut.
+
+## Réglages
+En début de chaque fichier : modèles, effet/dictionnaire PTFX, distance, hauteur et taille de l'effet, portée/intensité de la lumière. Pour la taille du foyer, les modèles sont des noms trouvés dans le catalogue ViceHook ; aucune géométrie n'est fournie. Leur aspect, l'origine du pivot et leur chargement réel dépendent de la version des assets. Si le foyer flotte ou si le feu est décalé, essayer une autre variante du catalogue (par exemple prop_am_firepit_03a) ou changer effectHeight après avoir retiré le camp.
+
+## Désinstallation
+F8, attendre « Camp nettoye », puis fermer le jeu et retirer uniquement les fichiers installés. Ne pas supprimer les autres mods. Pour VISE, F8 pendant un spawn asynchrone laisse le script attendre le handle exact avant de supprimer l'objet. Ne pas recharger le script à ce moment : si le chargeur disparaît avant le retour, le dernier objet peut subsister. Les natives ne sont pas garanties durant l'arrêt du processus. Si un objet persiste, recharger une sauvegarde propre. Le mod n'écrit pas dans les sauvegardes.
+
+## Limites — à lire avant d'essayer
+**Aucun test dans GTA VI.** Le nom de l'effet est bien présent dans un catalogue GTA VI et les signatures sont recoupées avec les sources, mais sa capacité à rendre une flamme visible à la position demandée sur cette build reste expérimentale. Un signalement public Kerosene indique que plusieurs tentatives de rendu de feu/particules n'ont pas abouti sur 1.0.2.1. Le mod peut donc afficher le foyer et la lumière sans flammes visibles, ou annuler la création si le dictionnaire/effet est refusé. Un handle valide ne prouve pas qu'un effet est rendu. Les modèles et leur échelle n'ont pas été visualisés en jeu. Les tests hors jeu ne valident ni la sécurité d'un appel natif dans le moteur ni son rendu. Le mod refuse les fortes pentes et l'eau détectée par les entités ; ce n'est pas un système complet de détection d'obstacles/eau. Sauvegarder avant le test.
+
+## Tests hors jeu
+Depuis la racine de l'archive :
+    texlua tests/test_mock.lua scripts/leonida_campfire.luau
+    texlua tests/test_vicehook.lua vicehook/scripts/leonida_campfire/main.lua
+Ou Lua 5.3/5.4 au lieu de texlua. Les tests exécutent les sources avec un faux hôte et de fausses natives ; aucune mémoire du jeu ni aucun fichier du jeu n'est utilisé.
+
+Validation officielle VISE (depuis une copie du dépôt VISE main compatible) :
+    python scripts/validate-luau-scripts.py /chemin/vers/leonida_campfire.luau --strict
+Compilation Luau officielle :
+    luau-compile /chemin/vers/leonida_campfire.luau
+Voir RAPPORT_TESTS.md pour les résultats et SOURCES.md pour les références.
