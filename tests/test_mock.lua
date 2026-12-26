@@ -42,6 +42,19 @@ local function scenario(options)
     end)
     define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
     define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
+    define("ENTITY::SET_ENTITY_HEADING","h,f32->",function(e,yaw)
+        assert(m.objects[e] and yaw>=0 and yaw<2*math.pi); m.yaw=yaw
+    end)
+    define("ENTITY::SET_ENTITY_COLLISION","h,b,b,b->",function(e,on,keep,flag)
+        assert(m.objects[e] and not on and keep and not flag); m.walkIn=true
+    end)
+    define("TASK::TASK_START_SCENARIO_AT_POSITION","h,u32,v3,f32,i32,b,b,u32,f32,b->",
+        function(e,hash,x,y,z,yaw,ms,sit,tp,cond,p7,p8)
+            assert(e==h(1) and sit and tp and cond==0 and p7==-1 and not p8 and ms>0)
+            m.pose={x=x,y=y,z=z,yaw=yaw,hash=hash}
+            if not options.animFail then m.scenarios[e]=hash end
+            m.animStarts=(m.animStarts or 0)+1
+        end)
     define("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",function(e,hash,ms)
         assert(hash==0xCCB80502 or hash==0x74A70E3A or hash==0xC244946D or hash==0x9074D356 or hash==0xCC094284); assert(ms>0)
         if not options.animFail then m.scenarios[e]=hash end
@@ -378,7 +391,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.9.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.10.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -576,6 +589,50 @@ end
 tests["bed cleanup during phone"]=function()
     local m=bedCamp(); m:choose(2); m:expectGroup("Se relever")
     m.px=80; m:run(5); m:empty(); assert(m.advances==0 and m.animStops==1)
+end
+tests["chair faces fire and exit clears only seated player"]=function()
+    local m=scenario({gameUI=true,saved={campgear1={chair=1,equip_chair=true}}})
+    m:run(35,"F7"); m.px,m.py=2.5,1.3
+    m:expectGroup("S'asseoir face au feu"); m:choose(1); m:expectGroup("Se relever")
+    assert(m.pose.hash==0xCE2530B4 and math.abs(m.pose.z-10.43)<0.001 and m.pose.yaw==m.yaw)
+    assert(math.abs(math.tan(m.yaw)-2.5/1.7)<0.001 and m.yaw<math.pi/2)
+    m:choose(1); m:run(3); assert(m.animStops==1 and m.advances==0)
+end
+local function tentCamp(k,opt)
+    opt=opt or {}; opt.gameUI=true
+    local d={real=true,wood=1,lighter=1}; d[k]=1; d["equip_"..k]=true
+    opt.saved={campgear1=d}
+    local m=scenario(opt); m:run(35,"F7"); assert(m.fx and m.walkIn)
+    m.px,m.py=(k=="large" and -5 or -3.5),3
+    m:expectGroup("Utiliser la tente"); return m
+end
+tests["either tent sleeps without bag beyond fire radius"]=function()
+    for _,k in ipairs({"small","large"}) do
+        local m=tentCamp(k); m:choose(1); m:expectGroup("Se reposer"); m:choose(3)
+        m:expectGroup("1 heure"); m:choose(1); m:run(28)
+        assert(m.pose.hash==0xCCB80502 and m.pose.x==m.px and m.pose.y==3 and m.advances==1)
+        m:run(4,"F8"); m:empty()
+    end
+end
+tests["tent animation refused then explicit fallback"]=function()
+    local m=tentCamp("large",{animFail=true}); m:choose(1); m:expectGroup("Se reposer")
+    m:choose(3); m:expectGroup("1 heure"); m:choose(2); m:run(45); assert(m.advances==0)
+    m:expectGroup("Utiliser la tente"); m:choose(2); m:expectGroup("1 heure")
+    m:choose(2); m:run(16); assert(m.advances==1 and m.clock==1 and m.animStarts==1)
+end
+tests["tent fallback cancellation and range"]=function()
+    for _,cancel in ipairs({true,false}) do
+        local m=tentCamp("small",{missingNative="TASK::TASK_START_SCENARIO_AT_POSITION"})
+        m:choose(2); m:expectGroup("1 heure"); m:choose(1)
+        if cancel then m:expectGroup("Annuler le repos"); m:choose(1) else m.px=12 end
+        m:run(20); assert(m.advances==0 and not m.animStarts)
+    end
+end
+tests["bed phone and sleep anchor despite player height"]=function()
+    local m=scenario({gameUI=true,saved={campgear1={bag=1}}}); m:run(35,"F7")
+    m.px,m.py,m.pz=-1,1.6,11.1; m:expectGroup("Utiliser le couchage")
+    m:choose(1); m:expectGroup("Se reposer"); m:choose(2); m:run(3)
+    assert(m.pose.hash==0x9074D356 and m.pose.x==-1.45 and math.abs(m.pose.y-1.65)<0.001)
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end

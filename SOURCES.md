@@ -90,3 +90,7 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 - [Scénarios VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour lying_ground_onback (0xC244946D), lying_ground_onback_cellphone (0x9074D356), sit_ground_drink (0xCC094284), sit_ground et lying_ground_facedown_sleep.
 - [Audit VISE du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) et [API téléphone](https://github.com/letilav0/VISE/blob/main/docs/ui/phone.md). Aucune méthode de récupération de fatigue vérifiée dans cet audit. Aucun appel interne expérimental ajouté.
 - [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour mint_yogamat_unrolled_01a, prop_am_mat_bamboo_01a et prop_am_blanket_fold_01a. La composition de ces objets est une approximation visuelle.
+
+## v0.10.0
+
+[VISE, ABI des scénarios](https://github.com/letilav0/VISE/blob/main/docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md) documente TASK_START_SCENARIO_AT_POSITION (h,u32,v3,f32,i32,b,b,u32,f32,b->). [Catalogue](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour sit_chair 0xCE2530B4. [Guide des angles](https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md) pour les radians et [SDK ViceHook](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/natives.h) pour SET_ENTITY_COLLISION et SET_ENTITY_HEADING. Les rayons et décalages du mod sont estimés.

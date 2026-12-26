@@ -174,3 +174,7 @@ Le portefeuille, le stockage, les coordonnées du joueur et le moteur sont simul
 Compilation Luau réussie. Validation stricte VISE sur 132 noms sans erreur ni avertissement. 53/53 tests Lua inclus dans 72/72 tests Luau avec menu_bridge. Les simulations couvrent les deux poses sans avance forcée de l’heure, le sommeil minuté, la perte de proximité, la cinématique, le refus du tapis, le rangement pendant la pause, l’orientation de l’invité et les deux parcours de discussion.
 
 Aucun test dans GTA VI. Les poses, le téléphone visible, les textes de groupe, les transitions, la géométrie des accessoires et les interactions ambiantes restent à vérifier sur la build installée.
+
+## v0.10.0
+
+Compilation Luau réussie. Validation stricte VISE sans erreur ni avertissement. 58 tests autonomes inclus dans 77 tests simulés avec le module menu_bridge. Vérification des angles et coordonnées envoyés, des deux tentes sans sac en mode réaliste, du téléphone sur le tapis avec décalage de hauteur, du refus de la pose, de la solution sans animation et de son annulation. Aucun test GTA VI. Les collisions, le pivot de la chaise, la hauteur du siège, le centrage des poses et le rendu restent à vérifier.
