@@ -1,4 +1,4 @@
--- Leonida Campfire 0.7.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.8.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -30,7 +30,13 @@ local sleepHours = {1,3,6,8}
 local sleepIndex = 3
 local pendingMenuAction = nil
 local warned = false
-local function log(msg) vise.log("[Campfire] " .. msg) end
+local notice,noticeTime="",0
+local function log(msg)
+    vise.log("[Campfire] " .. msg)
+    if msg:sub(1,5)=="SHOP:" then
+        notice,noticeTime=msg:sub(7,85),3
+    end
+end
 local pressed=vise.input.just_pressed
 local function recoveryHeld()
     return vise.input.is_down and vise.input.is_down("CTRL") and vise.input.is_down("SHIFT")
@@ -151,9 +157,13 @@ local function menuHint()
 end
 -- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
 local function hud()
-    if not menu.open and not rest then return end
+    if not menu.open and not rest and noticeTime<=0 then return end
     local w,h=vise.ui.viewport_size()
     if not w or not h or w<1 or h<1 then return end
+    if not menu.open and not rest then
+        vise.ui.draw_text(w*0.15,h*0.81,notice,1,1,1,1)
+        return
+    end
     if rest then
         local alpha=rest.phase=="out" and math.min(1,rest.elapsed/0.5) or 0
         if rest.phase=="in" then alpha=1-math.min(1,rest.elapsed/0.5) end
@@ -188,6 +198,99 @@ if menuSupported then vise.ui.on_hud(hud) end
 -- other than the menu_bridge module already shipped with VISE.
 local bridge, page
 local syncElapsed=0
+-- Store inventory is shared by the two leads and kept in the mod's own KV store.
+local shops={
+    {"Chuck's Tackle & Shot",-2143.30,-5533.00,5.90},
+    {"Richardson Hunting Supplies",-5566.50,-1448.40,41.30},
+    {"Rusty Willis Jr. Hunting Supplies",-3150.60,6956.70,139.80},
+}
+local goods={
+    {"wood","Bois",8,1},{"matches","10 allumettes",3,10},
+    {"lighter","Briquet",12},{"bag","Sac de couchage",35},
+    {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",2.5,-1.7},
+    {"lamp","Lanterne",40,nil,"prop_am_lantern_01a",1.8,1.3},
+    {"stove","Rechaud",55,nil,"prop_am_camping_stove_01a",2.7,1.3},
+    {"small","Petite tente",80,nil,"prop_am_camping_tent_s_01a",-3.5,0},
+    {"large","Grande tente",150,nil,"prop_am_camping_tent_l_01b",-5,0},
+    {"kit","Kit complet",299}
+}
+local shop={note="",site=nil,actor=nil}
+local function duplicate(t)
+    local d={}
+    for k,v in pairs(t) do d[k]=v end
+    return d
+end
+local function readGear()
+    local ok,v=pcall(function() return vise.storage.get("campgear1") end)
+    if not ok or (v~=nil and type(v)~="table") then return {blocked=true} end
+    v=v or {}
+    for _,it in ipairs(goods) do
+        local n=v[it[1]]
+        if n~=nil and (type(n)~="number" or n<0 or n>1000000 or n%1~=0) then return {blocked=true} end
+    end
+    return v
+end
+local gear=readGear()
+local function storeGear(d)
+    if gear.blocked then return false end
+    local ok,saved=pcall(function() return vise.storage.set("campgear1",d) end)
+    if ok and saved==true then gear=d; return true end
+    return false
+end
+local function owns(k) return (gear[k] or 0)>0 end
+local function cash(delta)
+    if not vise.native.resolve("VISE::_ADD_CASH") then return nil end
+    local ok,n=pcall(vise.native.call,"VISE::_ADD_CASH","u32,i64->i64",0x96F2DE61,delta)
+    if ok and type(n)=="number" and n>=0 and n<=999999999 then return n end
+end
+local function buy(i)
+    local it=goods[i]
+    if not it or gear.blocked or gear.pending then return "Stockage bloque" end
+    if not it[4] and owns(it[1]) then return "Deja acquis" end
+    local d=duplicate(gear)
+    for j,item in ipairs(goods) do
+        if j==i or i==10 then
+            local k=item[1]
+            if item[5] and not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",vise.mm3_64(item[5])) then return "Modele absent" end
+            d[k]=item[4] and ((d[k] or 0)+item[4]) or 1
+            if d[k]>1000000 then return "Stock plein" end
+            if item[5] then d["equip_"..k]=true end
+        end
+    end
+    if i==10 or i==9 then d.equip_small=false elseif i==8 then d.equip_large=false end
+    local initial=cash(0)
+    if not initial then return "Paiement indisponible" end
+    if initial<it[3] then return "Fonds insuffisants" end
+    -- Journal before touching the wallet. Never replay a debit on reload.
+    local old=gear
+    local journal=duplicate(old)
+    journal.pending=it[1]; journal.before=initial; journal.price=it[3]
+    if not storeGear(journal) then return "Sauvegarde impossible" end
+    local after=cash(-it[3])
+    if after==initial-it[3] then
+        if storeGear(d) then return "Achat OK / $"..after end
+        if cash(it[3])==initial then
+            storeGear(old)
+            return "Achat rembourse"
+        end
+    elseif after==initial or (after==nil and cash(0)==initial) then
+        storeGear(old)
+        return "Debit refuse"
+    end
+    log("SHOP: paiement incertain "..it[1].." avant="..initial.." apres="..tostring(after)..". Aucun nouvel essai automatique.")
+    return "Paiement a verifier"
+end
+local function fireReady()
+    return not gear.real or (not gear.pending and owns("wood") and (owns("lighter") or owns("matches")))
+end
+local function useFuel()
+    if not gear.real then return true end
+    if not fireReady() then return false end
+    local d=duplicate(gear)
+    d.wood=d.wood-1
+    if not owns("lighter") then d.matches=d.matches-1 end
+    return storeGear(d)
+end
 local function initNativeMenu()
     if not vise.menu or not vise.menu.sync or not vise.menu.poll_cmd then return false end
     local helper=require("menu_bridge")
@@ -196,7 +299,23 @@ local function initNativeMenu()
     local function action(id,label,description,command)
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
-    page:add_toggle("tent","Petite tente au prochain camp","Activer avant de poser le feu. Prevoir du terrain libre a gauche.",B.tent,function(on)
+    action("shopgps","GPS : magasin de camping","Remplace le point GPS par le magasin le plus proche.","gps")
+    page:add_toggle("real","Mode realiste","Bois + allumette ou briquet par feu. Sac obligatoire pour dormir.",gear.real==true,function(on)
+        local d=duplicate(gear); d.real=on
+        if not gear.pending and not storeGear(d) then log("SHOP: sauvegarde impossible.") end
+    end)
+    action("stock","Inventaire camping","Quantites partagees entre les personnages. Voir aussi vise.log.","stock")
+    for j=5,9 do
+        local k,label=goods[j][1],goods[j][2]
+        page:add_toggle("equip_"..k,label.." (achat requis)","Installer au prochain feu si achete.",gear["equip_"..k]==true,function(on)
+            if not owns(k) or gear.pending then return end
+            local d=duplicate(gear); d["equip_"..k]=on
+            if on and k=="large" then d.equip_small=false end
+            if on and k=="small" then d.equip_large=false end
+            storeGear(d)
+        end)
+    end
+    page:add_toggle("tent","Tente gratuite (mode libre)","Option historique hors mode realiste. Priorite aux tentes achetees.",B.tent,function(on)
         B.tent=on
         commitBindings()
     end)
@@ -227,6 +346,13 @@ local function nativeMenuTick(dt)
     if not bridge or not page then return end
     bridge:poll()
     page:set_toggle("hotkeys",B.hotkeys)
+    page:set_toggle("real",gear.real==true)
+    page:set_label("stock","Bois "..(gear.wood or 0).." / Allumettes "..(gear.matches or 0)..(owns("lighter") and " / Briquet" or "")..(owns("bag") and " / Sac" or ""))
+    for j=5,9 do
+        local k=goods[j][1]
+        page:set_toggle("equip_"..k,gear["equip_"..k]==true)
+        page:set_label("equip_"..k,goods[j][2]..(owns(k) and " (acquis)" or " (achat requis)"))
+    end
     page:set_toggle("tent",B.tent)
     page:set_toggle("gameui",B.gameUI)
     page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
@@ -463,6 +589,7 @@ local function clean(c)
 end
 local function begin()
     if camp then return end
+    if not fireReady() then log("SHOP: bois et briquet ou allumettes requis. Verifier le stock.") return end
     -- Tracked creation is a VISE extension. Fail closed on incompatible loaders.
     if not vise.native.resolve("VISE::_CREATE_OBJECT_TRACKED")
         or not vise.native.resolve("VISE::_CREATE_RESULT")
@@ -482,12 +609,19 @@ local function begin()
     end
     camp = {phase="ground", elapsed=0, x=x,y=y,z=z,lx=lx,ly=ly,lz=lz,
         models={pit,logs}, entities={}, index=1, asset=vise.joaat(CFG.asset), owner=h}
-    if B.tent then
-        local tent=vise.mm3_64("prop_am_camping_tent_s_01a")
-        if vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",tent) then
-            camp.tx,camp.ty,camp.tz=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,-3.5,CFG.distance,0)
-            camp.models[3]=tent
-        else log("TENT: modele indisponible, feu seul.") end
+    camp.props={}
+    camp.real=gear.real
+    for j=5,9 do
+        local item=goods[j]
+        local k=item[1]
+        local free=k=="small" and B.tent and not gear.real and not gear.equip_large
+        if free or (owns(k) and gear["equip_"..k]) then
+            local model=vise.mm3_64(item[5])
+            if vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
+                local a,b,c=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,item[6],CFG.distance+item[7],0)
+                table.insert(camp.props,{x=a,y=b,z=c,key=k,model=model})
+            else log("SHOP: modele absent "..k) end
+        end
     end
     log("Recherche d'un sol stable...")
 end
@@ -526,6 +660,7 @@ stopRest=function()
 end
 local function beginRest(hours)
     if rest then return end
+    if gear.real and not owns("bag") then log("SHOP: sac de couchage requis."); return end
     if not canRest() then log("Repos refuse : camp actif a moins de 3 m, a pied, hors cinematique et natives compatibles."); return end
     for _,native in ipairs({"TASK::TASK_START_SCENARIO_IN_PLACE_HASH","PED::IS_PED_USING_SCENARIO_HASH","PED::IS_PED_USING_ANY_SCENARIO","TASK::CLEAR_PED_TASKS"}) do
         if not vise.native.resolve(native) then log("Animation de repos indisponible."); return end
@@ -649,7 +784,59 @@ closeContext=function(reason)
         uiError("fermeture differee ("..tostring(why or closed)..")")
     end
 end
+local function nearest(h)
+    local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+    local best,dist=nil,math.huge
+    for _,s in ipairs(shops) do
+        local d=absDistance(x,y,z,s[2],s[3],s[4])
+        if d<dist then best,dist=s,d end
+    end
+    return best,dist
+end
+local function storeContext()
+    if nearCamp or rest or not B.gameUI or not vise.gameui then return nil end
+    local h=player()
+    if not h then return nil end
+    local s,d=nearest(h)
+    if d>12 or unsuitable(h) then return nil end
+    if vise.gameui.mission_flag and vise.gameui.mission_flag() then return nil end
+    if vise.native.call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b") or not vise.native.call("CAMERA::IS_SCREEN_FADED_IN","->b") then return nil end
+    return s,h
+end
+local function waypoint()
+    local h=player()
+    if not h then return end
+    local s,d=nearest(h)
+    local ok=vise.native.resolve("HUD::_SET_NEW_WAYPOINT_AT_COORD") and pcall(vise.native.call,"HUD::_SET_NEW_WAYPOINT_AT_COORD","f32,f32,f32,i32->",s[2],s[3],s[4],0)
+    local msg=s[1].." / "..math.floor(d).." m"
+    log("SHOP: "..msg.." GPS="..tostring(ok))
+    if page then page:set_label("shopgps",msg) end
+end
+local function catalog(stage)
+    if stage=="kitinfo" then return {"Voir prix","Retour"},{"show:confirm10","show:list9"},"Tout inclus / doublons sans remise" end
+    if stage=="receipt" then return {"Continuer","Fermer"},{"show:list1","close"},shop.note end
+    local i=tonumber(stage:match("^confirm(%d+)$"))
+    if i then
+        local it=goods[i]
+        return {"Annuler","Payer $"..it[3]},{"show:list"..(i-(i+1)%2),"buy:"..i},it[2].." / $"..tostring(cash(0) or "?")
+    end
+    i=tonumber(stage:match("^list(%d+)$"))
+    if i then
+        local labels,actions={},{ }
+        for j=i,i+1 do
+            local it=goods[j]
+            local acquired=not it[4] and owns(it[1])
+            labels[#labels+1]=it[2]..(acquired and " (acquis)" or " $"..it[3])
+            actions[#actions+1]=acquired and "show:list"..i or (j==10 and "show:kitinfo" or "show:confirm"..j)
+        end
+        labels[3]=i==9 and "Debut" or "Suite"; actions[3]="show:list"..(i==9 and 1 or i+2)
+        labels[4]="Fermer"; actions[4]="close"
+        return labels,actions,"Camping "..((i+1)/2).."/5"
+    end
+    return {"Rayon camping"},{"show:list1"},"Leonida Outdoor Supply"
+end
 local function groupSpec(stage)
+    if shop.site then return catalog(stage) end
     if stage=="root" then
         return {"Dormir",guest and "Renvoyer l'invite" or "Inviter", "Retirer le feu","Fermer"},
             {"show:sleep",guest and "dismiss" or "show:invite","remove","close"}
@@ -717,8 +904,8 @@ local function contextTick(dt,allowed)
         end
         return nil
     end
-    local labels,actions=groupSpec(context.stage)
-    local ok,id,err=pcall(ui.group,"",labels)
+    local labels,actions,heading=groupSpec(context.stage)
+    local ok,id,err=pcall(ui.group,heading or "",labels)
     if not ok or type(id)~="number" or id<=0 or id~=math.floor(id) then
         uiError("group: "..tostring(err or id)); return nil
     end
@@ -734,7 +921,7 @@ local function diagnostics()
     if vise.gameui and type(vise.gameui.status)=="function" then
         local ok,v=pcall(vise.gameui.status); if ok then status=tostring(v) end
     end
-    log("DIAG: v0.7.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.8.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -747,6 +934,7 @@ local function diagnostics()
     end
 end
 local function step(dt)
+    noticeTime=math.max(0,noticeTime-dt)
     local ok,err=pcall(nativeMenuTick,dt)
     if not ok then
         bridge,page=nil,nil
@@ -766,7 +954,22 @@ local function step(dt)
             end
         end
     end
-    if action then closeContext("menu externe") else action=contextTick(dt,nearCamp) end
+    local okStore,site,actor=pcall(storeContext)
+    if not okStore then site,actor=nil,nil end
+    if site~=shop.site or actor~=shop.actor then
+        closeContext("changement de magasin")
+        shop.site,shop.actor=site,actor
+    end
+    if action then closeContext("menu externe") else action=contextTick(dt,nearCamp or site~=nil) end
+    if action=="gps" then waypoint()
+    elseif action=="stock" then
+        for _,it in ipairs(goods) do log("SHOP: "..it[2].." = "..(gear[it[1]] or 0)) end
+    elseif site and action and action:match("^buy:%d+$") then
+        local okBuy,result=pcall(buy,tonumber(action:sub(5)))
+        shop.note=okBuy and result or "Erreur achat"
+        log("SHOP: "..tostring(result))
+        context.stage="receipt"
+    end
     if action=="remember" then local ok,err=pcall(rememberLook); if not ok then log("LOOK: "..tostring(err)) end
     elseif action=="diagnostic" then diagnostics()
     elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
@@ -797,13 +1000,18 @@ local function step(dt)
         local gz = ground(c.x,c.y,c.z)
         local lz = ground(c.lx,c.ly,c.lz)
         if gz and lz and math.abs(gz-lz) < 0.65 then
-            if c.models[3] then
-                local tz=ground(c.tx,c.ty,c.tz)
+            for i=#c.props,1,-1 do
+                local prop=c.props[i]
+                local tz=ground(prop.x,prop.y,prop.z)
                 if not tz or math.abs(tz-gz)>0.65 then
                     if c.elapsed<CFG.groundTimeout then return end
-                    c.models[3]=nil
-                    log("TENT: sol inadapte, feu seul.")
-                else c.tz=tz end
+                    table.remove(c.props,i)
+                    log("SHOP: sol inadapte "..prop.key)
+                else prop.floor=tz end
+            end
+            for _,prop in ipairs(c.props) do
+                table.insert(c.models,prop.model)
+                if prop.key=="lamp" then c.lamp=prop end
             end
             c.z,c.lz = gz,lz
             c.assetRequested = true
@@ -818,7 +1026,7 @@ local function step(dt)
         if not c.req then
             local x,y,z = c.x,c.y,c.z
             if c.index == 2 then x,y,z = c.lx,c.ly,c.lz end
-            if c.index==3 then x,y,z=c.tx,c.ty,c.tz end
+            if c.index>=3 then local prop=c.props[c.index-2]; x,y,z=prop.x,prop.y,prop.floor end
             local req = vise.native.call("VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32",
                 c.models[c.index], x,y,z+0.15,false)
             if not req or req == 0 then requestCleanup("creation refusee"); return end
@@ -847,7 +1055,9 @@ local function step(dt)
             "i32,v3,v3,f32,b,b,b,b,i32->i32", signed32(vise.joaat(CFG.effect)),
             c.x,c.y,c.z+CFG.effectHeight,0,0,0,CFG.effectScale,false,false,false,false,0)
         if not fx or fx == 0 or fx == -1 then requestCleanup("PTFX refuse"); return end
-        c.fx,c.phase,c.elapsed = fx,"active",0
+        c.fx=fx
+        if c.real~=gear.real or not useFuel() then requestCleanup("stock indisponible ou mode modifie"); return end
+        c.phase,c.elapsed="active",0
         log("Feu allume. "..B.removeKey.." pour eteindre.")
     elseif c.phase == "active" then
         for _, ent in ipairs(c.entities) do
@@ -859,6 +1069,10 @@ local function step(dt)
         local flicker = 0.9 + 0.08*math.sin(c.elapsed*13) + 0.04*math.sin(c.elapsed*29)
         vise.native.call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->",
             c.x,c.y,c.z+CFG.effectHeight,255,124,49,CFG.lightRange,CFG.lightIntensity*flicker)
+        if c.lamp then
+            vise.native.call("GRAPHICS::DRAW_LIGHT_WITH_RANGE","v3,i32,i32,i32,f32,f32->",
+                c.lamp.x,c.lamp.y,c.lamp.floor+0.35,255,214,155,4,1.3)
+        end
         restTick(dt)
         if guest then guestTick(dt) end
     end
@@ -898,5 +1112,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.7.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.8.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

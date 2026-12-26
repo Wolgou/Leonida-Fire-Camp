@@ -24,6 +24,17 @@ local function scenario(options)
     define("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED","h,h,b->b",function(e,r,b)
         assert(e==h(4) and r==h(9) and b==false); m.applied=m.applied+1; return true
     end)
+    m.cash=options.cash or 500; m.charges=0
+    define("VISE::_ADD_CASH","u32,i64->i64",function(w,delta)
+        assert(w==0x96F2DE61)
+        if delta<0 then
+            if options.debitFail then return -1 end
+            m.charges=m.charges+1
+        end
+        m.cash=math.max(0,m.cash+delta)
+        return m.cash
+    end)
+    define("HUD::_SET_NEW_WAYPOINT_AT_COORD","f32,f32,f32,i32->",function(x,y,z,flags) m.gps={x,y,z,flags} end)
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
@@ -100,7 +111,7 @@ local function scenario(options)
         fromstring=function(s) return {handle=s} end}
     env.vise={
         storage={get=function(k) return m.saved[k] or (options.bindings and options.bindings[k]) end,
-                 set=function(k,v) if options.saveFail then return false end; m.saved[k]=v; return true end},
+                 set=function(k,v) if options.saveFail or (options.failCommit and k=="campgear1" and v.wood==1 and not v.pending) then return false end; m.saved[k]=v; return true end},
         ui=not options.noHud and {available=yes, on_hud=function(f) m.hud=f end, viewport_size=function() return 1920,1080 end,
             draw_rect=noop, draw_text=function(x,y,t) m.draws[#m.draws+1]=t end} or nil,
         log=function(s) m.logs[#m.logs+1]=s end,
@@ -365,7 +376,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.7.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.8.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -437,6 +448,84 @@ if realMenuBridge then
         m:click("invite_lucia"); m:run(5); assert(m.collections==1); m:click("dismiss"); m:run(5)
         assert(m.collections==0 and m.applied==0)
     end
+end
+local function visit(o)
+    o=o or {}; o.gameUI=true
+    local m=scenario(o)
+    m.px,m.py,m.pz=-2143.3,-5533,5.9
+    m:expectGroup("Rayon camping")
+    return m
+end
+local function selectItem(m,i)
+    m:choose(1); m:run(4)
+    for j=1,math.floor((i-1)/2) do m:choose(3); m:run(4) end
+    m:choose((i-1)%2+1)
+    if i==10 then m:expectGroup("Voir prix"); m:choose(1) end
+    m:expectGroup("Annuler")
+end
+tests["store cancel and exit before payment"]=function()
+    local m=visit(); selectItem(m,1); m:choose(1); m:expectGroup("Bois $8")
+    m:choose(1); m:expectGroup("Annuler"); m.px=0; m.selection=2; m:run(5)
+    assert(not m.activeGroup and m.charges==0)
+end
+tests["store purchase persists and cannot double debit"]=function()
+    local m=visit(); selectItem(m,1); m:choose(2); m:run(10)
+    assert(m.charges==1 and m.cash==492 and m.saved.campgear1.wood==1)
+    local n=visit({saved=m.saved}); selectItem(n,2); n:choose(2)
+    assert(n.saved.campgear1.wood==1 and n.saved.campgear1.matches==10 and n.cash==497)
+end
+tests["store refuses without funds API or storage"]=function()
+    for _,o in ipairs({{cash=7},{missingNative="VISE::_ADD_CASH"},{saveFail=true},{debitFail=true},{saved={campgear1={pending="wood"}}}}) do
+        local m=visit(o); selectItem(m,1); m:choose(2); m:run(5)
+        assert(m.charges==0 and not (m.saved.campgear1 and m.saved.campgear1.wood))
+    end
+end
+tests["store refunds failed write"]=function()
+    local m=visit({failCommit=true}); selectItem(m,1); m:choose(2)
+    assert(m.charges==1 and m.cash==500 and not m.saved.campgear1.wood and m:hasLog("rembourse"))
+end
+tests["store kit places and removes all gear"]=function()
+    local m=visit(); selectItem(m,10); m:choose(2)
+    local d=m.saved.campgear1
+    assert(m.cash==201 and d.bag==1 and d.equip_large and not d.equip_small and d.kit==1)
+    local n=scenario({saved=m.saved}); n:run(45,"F7"); assert(n.next==6 and n.fx)
+    n:run(5,"F8"); n:empty(); assert(n.deletes==6)
+end
+tests["store permanent duplicate refused"]=function()
+    local m=visit(); selectItem(m,3); m:choose(2); m:expectGroup("Continuer")
+    m:choose(1); m:run(4); m:choose(3); m:expectGroup("Briquet (acquis)")
+    m:choose(1); m:run(4); assert(m.charges==1 and m.cash==488)
+end
+tests["real mode fuel consumed only after ignition"]=function()
+    local function stock() return {campgear1={real=true,wood=1,matches=10}} end
+    local n=scenario({saved=stock(),failSecond=true}); n:run(35,"F7")
+    assert(n.saved.campgear1.wood==1 and n.saved.campgear1.matches==10)
+    local m=scenario({saved=stock()}); m:run(30,"F7")
+    assert(m.fx and m.saved.campgear1.wood==0 and m.saved.campgear1.matches==9)
+    m.py=1; m:run(1,"F9"); selectRow(m,7); m:run(30); assert(m.advances==0)
+    m:run(1,"ESCAPE"); m:run(5,"F8"); m:run(30,"F7"); assert(not m.fx)
+end
+tests["real mode lighter and sleeping bag"]=function()
+    local m=scenario({saved={campgear1={real=true,wood=1,matches=5,lighter=1,bag=1}}})
+    m:run(30,"F7"); assert(m.fx and m.saved.campgear1.matches==5)
+    m.py=1; m:run(1,"F9"); selectRow(m,7); m:run(30); assert(m.advances==1)
+end
+if realMenuBridge then
+    tests["shop GPS and realism toggle"]=function()
+        local m=visit({viseMenu=true}); m:click("shopgps"); assert(m.gps[1]==-2143.3 and m.gps[4]==0)
+        m:click("real","toggle",true); assert(m.saved.campgear1.real)
+    end
+end
+tests["store mission lock and two other shops"]=function()
+    for _,pos in ipairs({{-5566.5,-1448.4,41.3},{-3150.6,6956.7,139.8}}) do
+        local m=scenario({gameUI=true}); m.px,m.py,m.pz=pos[1],pos[2],pos[3]
+        m:expectGroup("Rayon camping"); selectItem(m,1); m.mission=true; m.selection=2; m:run(3)
+        assert(not m.activeGroup and m.charges==0)
+    end
+end
+tests["store rejects missing model and exact change works"]=function()
+    local m=visit({missingModel=true}); selectItem(m,5); m:choose(2); assert(m.charges==0)
+    local n=visit({cash=8}); selectItem(n,1); n:choose(2); assert(n.cash==0 and n.saved.campgear1.wood==1)
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end

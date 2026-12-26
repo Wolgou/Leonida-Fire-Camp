@@ -162,3 +162,9 @@ PASS 18/18
 Compilation Luau et validation stricte VISE réussies, 106 noms, aucune erreur ni avertissement. 36/36 tests Lua inclus dans 54/54 tests Luau avec menu_bridge. Les simulations couvrent la copie du partenaire chargé, la mémorisation avant changement de protagoniste, le modèle incompatible, les API manquantes, les délais de chargement, la libération au renvoi et au déchargement, la tente optionnelle et son nettoyage, et une interruption du repos après 4,5 s sans changement d’heure.
 
 Les appels natifs sont simulés. Le moteur peut signaler un scénario actif avant la pose couchée. Les 5 s constituent une marge choisie pour cette transition. Rendu des tenues, survie de la collection au changement de personnage, animation visible, position et collisions de la tente restent à vérifier dans GTA VI. Les éditions ASI et ViceHook Lua sont inchangées.
+
+## v0.8.0
+
+Compilation Luau réussie. Validation stricte VISE sur 115 noms, zéro erreur ou avertissement. 46/46 simulations Lua incluses dans 65/65 simulations Luau avec menu_bridge. Les ajouts vérifient les trois zones, le GPS, la fermeture hors zone et en mission, l’annulation, le paiement exact, les fonds insuffisants, les API ou modèles absents, le remboursement simulé, le blocage d’un paiement incertain, la persistance, les doublons, le kit, le rangement, la consommation après allumage et les restrictions de sommeil.
+
+Le portefeuille, le stockage, les coordonnées du joueur et le moteur sont simulés. Aucun paiement réel en jeu, aucun test de collision, d’accès à un commerce ou de rendu dans GTA VI. Les deux autres éditions sont inchangées.

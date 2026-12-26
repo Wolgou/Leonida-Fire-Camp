@@ -78,3 +78,9 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 - [VISE Luau Cookbook, Dressing a Ped From an Outfit Collection](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#dressing-a-ped-from-an-outfit-collection) décrit les signatures de copie, chargement, interrogation, application et libération. Le script ne libère que ses propres collections. La copie du partenaire nécessite un acteur chargé et le même modèle.
 - [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) répertorie prop_am_camping_tent_s_01a (0x8EF83E9EE18038F0).
 - [Wardrobe Shop SDK](https://github.com/letilav0/VISE/blob/main/docs/ui/wardrobe-shop-sdk.md) documente la vente de vêtements. Aucune intégration vérifiée ici pour vendre un objet de camping.
+
+## v0.8.0
+
+- [Catalogue des POI VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/world_poi_catalog.hpp) pour les trois points de chasse et pêche. Rayon de 12 m et prix choisis pour le mod.
+- [Cookbook Money](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#money) pour VISE::_ADD_CASH u32,i64->i64, portefeuille 0x96F2DE61, lecture par delta nul, débit négatif. [Helper GPS](https://github.com/letilav0/VISE/blob/main/scripts/lib/vise_helpers.luau) pour HUD::_SET_NEW_WAYPOINT_AT_COORD avec trois f32 séparés et flags 0.
+- [SDK stockage](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) et [modèles ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_chair_camping_01a, prop_am_lantern_01a, prop_am_camping_stove_01a et prop_am_camping_tent_l_01b.
