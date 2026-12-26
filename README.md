@@ -2,11 +2,13 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.10.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.10.0.zip)**
+**[Download v0.11.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.11.0.zip)**
 
-## v0.10.0 — chair seating and tent sleep
+## v0.11.0 — seating and sleep
 
-Rebuild your camp after updating. Approach the chair to sit facing the fire. Use either tent to sleep without a sleeping bag, including in realistic mode. Each prop has its own interaction range. The tent is walk-through when collision control is available. Bed and tent poses now use explicit positions. Select **Sans animation** at either sleeping spot to skip time without relying on animation detection. No safehouse recovery or fatigue reset. Seating and sleeping offsets still need in-game verification.
+Redeploy the camp. The chair now sits directly between the player and the fire. Use the VISE controls to flip the chair model or raise the seated pose. A rejected chair pose triggers a ground sitting attempt. Tents have been retired. Previous tent owners get sleeping bag access. The kit now costs $149.
+
+Choose **Utiliser le couchage → Dormir** at the mat. If no animation starts and the player remains free, timed rest takes over. **Sans animation** starts timed rest directly. See the [French guide](README_FR.md) for cancellation and limitations. No in-game testing or native fatigue recovery.
 
 ## v0.9.0 — bedside prompts and shared breaks
 
@@ -18,13 +20,12 @@ After inviting a guest, choose **Avec Jason** or **Avec Lucia** at the fire to s
 
 Choose **GPS : magasin de camping** in the Leonida Campfire VISE menu. Approach the destination on foot within 12 m and select **Rayon camping**. Three store locations use native GameUI prompts. Purchases require confirmation and the VISE cash API. Equipment is shared across characters and saves in script storage. Back up your game and settings before testing.
 
-Optional realistic mode requires fuel and ignition supplies for fires and either a tent or sleeping bag for sleep. The bag deploys bedding as of v0.9.0. The stove is decorative. The lantern adds light. Store coordinates, in-game payments and visual results still require testing. See the [French guide](README_FR.md) for prices, locations and recovery notes.
+Optional realistic mode requires fuel and ignition supplies for fires and a sleeping bag for sleep. The bag deploys bedding as of v0.9.0. The stove is decorative. The lantern adds light. Store coordinates, in-game payments and visual results still require testing. See the [French guide](README_FR.md) for prices, locations and recovery notes.
 
-## v0.7.0 — guest outfits, sleep timing and camping tent
+## v0.7.0 — guest outfits and sleep timing
 
 - In the VISE extension menu, select **Memoriser ma tenue** while playing the character you want to invite. Switch characters, place the camp and invite the first character. The outfit copy lasts for one dressing attempt in the same script session. Without it, the script tries the loaded partner of the matching model. Missing outfit APIs or failed streaming can leave the generic appearance. See `LOOK` in vise.log.
 - Sleep requires five continuous seconds of scenario detection before the fade and clock change. This does not verify the visible pose.
-- Enable **Petite tente au prochain camp** before placing a camp. Allow space to the left of the fire. The tent is decorative and removed with the camp. Purchases were added in v0.8.0.
 
 ## v0.6.1 — native VISE GameUI interaction
 - Install the fire, approach it within 3 m on foot and follow the game's native contextual prompt **Interagir avec le feu**. No controller chord, external controller polling or overlay required for this interaction. The game selects the button glyphs.
@@ -42,6 +43,6 @@ Optional realistic mode requires fuel and ignition supplies for fires and either
 
 See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-77 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
+79 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
-Previous archives: [v0.9.0](Leonida_Campfire_v0.9.0.zip) · [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.10.0](Leonida_Campfire_v0.10.0.zip) · [v0.9.0](Leonida_Campfire_v0.9.0.zip) · [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

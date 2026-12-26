@@ -178,3 +178,7 @@ Aucun test dans GTA VI. Les poses, le téléphone visible, les textes de groupe,
 ## v0.10.0
 
 Compilation Luau réussie. Validation stricte VISE sans erreur ni avertissement. 58 tests autonomes inclus dans 77 tests simulés avec le module menu_bridge. Vérification des angles et coordonnées envoyés, des deux tentes sans sac en mode réaliste, du téléphone sur le tapis avec décalage de hauteur, du refus de la pose, de la solution sans animation et de son annulation. Aucun test GTA VI. Les collisions, le pivot de la chaise, la hauteur du siège, le centrage des poses et le rendu restent à vérifier.
+
+## v0.11.0
+
+60/60 tests Lua inclus dans 79/79 simulations Luau avec menu_bridge. Les simulations couvrent deux orientations du joueur, le centrage, la rotation indépendante du dossier, la hauteur, le refus de la pose assise, la suppression des tentes, les achats antérieurs, le kit révisé, la natte de secours et le sommeil sans pose détectée. Elles vérifient les demandes envoyées au moteur. Elles ne mesurent ni la pose affichée ni la fatigue dans GTA VI.

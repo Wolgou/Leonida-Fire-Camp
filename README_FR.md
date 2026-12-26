@@ -1,7 +1,7 @@
-# Leonida Campfire v0.10.0 — prototype expérimental
+# Leonida Campfire v0.11.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.10.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.11.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,16 +13,21 @@ L’archive comprend l’édition VISE v0.10.0, l’ASI x64 et son code source v
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
-## Chaise, tente et tapis en v0.10.0
+## Chaise et couchage en v0.11.0
 
-Remplacer uniquement le script VISE en conservant les données. Ranger le camp puis le recréer avec F8 et F7. Les achats existants sont conservés. Dans VISE → Extensions & Custom Menus → Leonida Campfire, activer les équipements acquis pour le prochain camp et garder les interactions natives activées.
+Fermer le jeu, remplacer uniquement `scripts/leonida_campfire.luau` et conserver les données VISE. Ranger le camp puis le recréer avec F8 et F7. Les tentes sont retirées de la boutique et du camp. Une ancienne tente achetée donne accès au couchage sans frais. Les anciens achats restent dans le fichier de données et aucun remboursement automatique n’est effectué.
 
-- **Chaise** — à moins de 1,45 m de la chaise, valider **S'asseoir face au feu**. La chaise et le scénario assis sont orientés vers le foyer en radians. Utiliser **Se relever** ou Échap. La pose dure au maximum 90 s.
-- **Tente** — approcher du centre (1,8 m pour la petite, 2,4 m pour la grande). Choisir **Utiliser la tente → Dormir** puis la durée. Aucun sac nécessaire à cet endroit, même en mode réaliste. Le script demande la pose au centre et désactive la collision de la toile si la native est disponible. La tente devient traversable. Le personnage peut se repositionner instantanément.
-- **Sac** — acheter le sac ou le kit complet. Le tapis et la couverture sont déployés au prochain camp. À moins de 1,25 m du tapis, choisir **Utiliser le couchage → Dormir**. Les zones sont indépendantes des 3 m autour du feu et tolèrent un décalage vertical de 1,85 m. En cas de chevauchement, l’objet le plus proche est prioritaire.
-- **Sans animation** — sur le premier écran de la tente ou du tapis, choisir cette option puis la durée. Une attente de 2 s précède le fondu de 0,5 s. Échap, l’annulation ou la sortie de la zone avant le saut annulent la demande. Ce choix avance seulement l’heure. Une animation refusée ne déclenche jamais ce choix automatiquement.
+### S’asseoir face au feu
 
-Le menu de lit des résidences et la restauration de fatigue ne sont pas disponibles ici. Les réglages initiaux du script (chairYaw en radians, chairHeight et chairForward en mètres, tentHeight en mètres) restent à calibrer sur la build installée. Si seul le modèle de chaise est inversé, essayer chairYaw=3.14159265, puis recréer le camp. Vérifier les lignes POSE, SLEEP et DIAG dans vise.log.
+Activer la chaise achetée dans VISE. La chaise est placée dans l’axe du joueur, 1,25 m devant lui et 1,75 m avant le centre du feu. Approcher à 1,15 m et choisir **S'asseoir face au feu**. Si le jeu ne confirme aucune pose au bout de 3 s, le mod essaie de faire asseoir le personnage au sol 65 cm devant la chaise. La touche **Se relever** ou Échap termine la pause.
+
+Dans VISE → Extensions & Custom Menus → Leonida Campfire, **Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 40 cm à la prochaine pose si le personnage est trop bas. Le mod demande au jeu de désactiver la collision du siège et du tapis pour éviter que le personnage soit repoussé. Ils peuvent donc être traversés.
+
+### Dormir
+
+Le sac à 35 $ est déployé à gauche du feu. Approcher à 1,35 m du centre et choisir **Utiliser le couchage → Dormir**, puis la durée. Après 5 s de pose confirmée, le mod déclenche un fondu et avance l’horloge. Si aucune pose ne démarre en 5 s et qu’aucune autre action n’est en cours, le mod passe au repos minuté. Une animation commencée puis interrompue annule le sommeil.
+
+**Sans animation** lance directement ce repos minuté. Le délai de 2 s puis le fondu de 0,5 s permettent d’annuler avant le saut d’heure. Sortir de la zone ou entrer en cinématique annule aussi le repos. Si les deux modèles de tapis sont refusés, utiliser **Dormir** depuis le feu avec le sac en inventaire. Les lignes POSE, BED et SLEEP de vise.log permettent de distinguer les échecs.
 
 - **Se reposer** demande une pose allongée sur le dos.
 - **Consulter le telephone** lance le scénario de téléphone en position allongée. Le défilement dépend de l’animation. Aucun fil interactif ne s’ouvre.
@@ -41,9 +46,9 @@ Choisir **Discuter** pendant la pause pour lire de courts échanges écrits. Les
 
 1. Fermer le jeu et remplacer uniquement `scripts/leonida_campfire.luau`. Conserver le fichier de réglages. Sauvegarder la partie avant le premier essai.
 2. Dans VISE → Extensions & Custom Menus → Leonida Campfire, sélectionner **GPS : magasin de camping**. Cela remplace la destination GPS par la boutique la plus proche. Laisser **Interaction native pres du feu** activée pour les deux types de prompts.
-3. Fermer les menus et approcher à pied à moins de 12 m du point indiqué. Éviter les missions, l'eau et les cinématiques. Au voisinage immédiat d'un feu actif, le feu est prioritaire. Choisir **Rayon camping** puis **Suite** pour parcourir les cinq pages. Les boutons affichés dépendent du jeu.
+3. Fermer les menus et approcher à pied à moins de 12 m du point indiqué. Éviter les missions, l'eau et les cinématiques. Au voisinage immédiat d'un feu actif, le feu est prioritaire. Choisir **Rayon camping** puis **Suite** pour parcourir les quatre pages. Les boutons affichés dépendent du jeu.
 4. Choisir un article, vérifier le prix, sélectionner **Payer** ou **Annuler**. Le premier bouton de confirmation annule. Les prix sont en dollars du jeu. Quitter la zone avant paiement annule le choix.
-5. Les objets achetés sont équipés au prochain F7. Régler leur affichage dans le menu VISE. F8 range le camp sans perdre les achats permanents. Les deux tailles de tente sont exclusives.
+5. Les objets achetés sont équipés au prochain F7. Régler leur affichage dans le menu VISE. F8 range le camp sans perdre les achats permanents.
 
 | Point du catalogue VISE | X | Y | Z |
 |---|---:|---:|---:|
@@ -62,11 +67,9 @@ Le mod ajoute une interaction GameUI autour de ces points. Aucun vendeur ou cata
 | Chaise | 25 $ | Assise face au feu |
 | Lanterne | 40 $ | Objet avec lumière supplémentaire |
 | Réchaud | 55 $ | Décor, sans cuisine |
-| Petite tente | 80 $ | Couchage à 3,5 m à gauche |
-| Grande tente | 150 $ | Couchage à 5 m à gauche |
-| Kit complet | 299 $ | Tous les articles ci-dessus, un bois, dix allumettes, grande tente sélectionnée |
+| Kit complet | 149 $ | Tous les articles ci-dessus, un bois et dix allumettes |
 
-Le kit est vendu une fois à prix fixe, sans remise sur les articles déjà acquis. Le **Mode realiste** est désactivé par défaut. En mode libre, le feu et le sommeil restent gratuits, les consommables sont conservés. En mode réaliste, le stock diminue seulement après création du foyer et obtention de l’effet. Pour dormir sans sac, utiliser directement une tente déployée. Les achats permanents restent acquis après rangement.
+Le kit est vendu une fois à prix fixe, sans remise sur les articles déjà acquis. Le **Mode realiste** est désactivé par défaut. En mode libre, le feu et le sommeil restent gratuits, les consommables sont conservés. En mode réaliste, le stock diminue seulement après création du foyer et obtention de l’effet. Le sac est requis pour dormir en mode réaliste. Les achats permanents restent acquis après rangement.
 
 ### Argent du jeu et sauvegardes
 
@@ -80,7 +83,7 @@ Dans **VISE > Extensions & Custom Menus > Leonida Campfire**, choisir **Memorise
 
 Sans copie mémorisée, le mod essaie de copier la tenue du partenaire déjà chargé si son modèle correspond. En cas d’échec ou si VISE ne fournit pas `_LOAD_OUTFIT_COLLECTION`, le PNJ conserve son apparence générique. Vérifier les lignes `LOOK` de `vise.log`. Le jeu peut ne pas reproduire tous les accessoires, cheveux ou détails physiques.
 
-L’ancienne option de tente gratuite reste disponible en mode libre. Prévoir un terrain dégagé autour du feu. Chaque objet est sondé au centre, sans contrôle de tout son volume. En cas de sol inadapté, le mod ignore l’accessoire. Une création refusée peut annuler le camp entier. Au feu seul, le repos commence à la position du joueur.
+Prévoir un terrain dégagé autour du feu. Chaque objet est sondé au centre, sans contrôle de tout son volume. En cas de sol inadapté, le mod ignore l’accessoire. Une création refusée peut annuler le camp entier. Au feu seul, le repos commence à la position du joueur.
 
 ## Interaction intégrée au jeu via VISE GameUI
 
@@ -93,7 +96,7 @@ L’ancienne option de tente gratuite reste disponible en mode libre. Prévoir u
 
 L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le moteur gère les contrôles contextuels et leurs glyphes sans lecture manette propre au mod. Aucun overlay VISE nécessaire pour ces prompts, contrairement au HUD indépendant F9 et au fondu du repos. Les prompts ne sont pas attachés à l'objet du feu : leur disponibilité est contrôlée par la distance. Ils sont fermés quand le contexte est perdu, le camp retiré ou le script normalement déchargé. La fermeture est réessayée en cas d'erreur transitoire.
 
-- **Sommeil animé :** scénario GTA VI `lying_ground_facedown_sleep` (0xCCB80502) en place, durée maximale demandée de 15 s. Le script attend que le moteur confirme le scénario pendant 5 s continues avant le fondu de 0,5 s, puis avance l'heure et essaie de terminer uniquement ce scénario. L'action native **Annuler le repos** ou Échap annule avant l'avance de l'heure. Si le scénario est refusé/interrompu ou que les conditions changent, l'heure ne change pas. Pas de sauvegarde.
+- **Sommeil animé** via le scénario `lying_ground_facedown_sleep`. Voir la section Dormir pour le fonctionnement du repos minuté. Pas de sauvegarde automatique.
 - **Inviter Lucia/Jason :** les vrais modèles de protagonistes répertoriés sont `player_story000_00` (Lucia, `0x6B13B6B43F959856`) et `player_story000_01` (Jason, `0xFBF1DAE41545B75D`). Les noms précédents `player_lucia` et `player_jason` identifient les personnages persistants et ne conviennent pas comme clés de modèle. Contrôle du modèle et de l'identité du joueur avant création, protection des acteurs de l'histoire, validation du handle et du modèle retourné, demande de visibilité et scénario `sit_ground` (120 s maximum). Un seul invité temporaire : ne déplace ni ne modifie le véritable compagnon de l'histoire. Les appels et modèles sont documentés, mais leur disponibilité et rendu dans le moteur doivent être testés.
 - **Diagnostic :** dans VISE > Extensions & Custom Menus > Leonida Campfire, sélectionner **Diagnostic : GameUI et invitations**. Chercher dans `vise.log` les lignes Campfire contenant `GAMEUI`, `DIAG` ou `INVITE_`. Le menu affiche aussi **Interaction native pres du feu**, activée par défaut, pour désactiver/réactiver l'interaction. En cas d'absence de GameUI, le menu Extensions et les raccourcis clavier restent disponibles.
 - Les prérequis de création suivie VISE restent nécessaires, notamment `VISE::_CREATE_PED_TRACKED` pour les invités. Les tags VISE 0.9.1 et 0.9.10 documentent GameUI mais pas les extensions de création suivie utilisées. Ne pas interpréter la présence du prompt ou d'un menu comme confirmation de spawn.
@@ -113,14 +116,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.10.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.11.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.10.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.11.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

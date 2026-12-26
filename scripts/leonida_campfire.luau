@@ -1,7 +1,7 @@
--- Leonida Campfire 0.10.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.11.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
-    chairYaw=0, chairHeight=0.43, chairForward=0.05, tentHeight=0.04,
+    chairYaw=0, chairHeight=0.02, chairForward=0.08, bedHeight=0.02,
     distance = 3.0, cleanupDistance = 70.0,
     groundTimeout = 2.5, assetTimeout = 8.0, spawnTimeout = 12.0,
     maxSlope = 0.85, maxGroundDelta = 2.0,
@@ -87,13 +87,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,tent=saved.tent==true,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,tent=B.tent,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -218,12 +218,10 @@ local shops={
 local goods={
     {"wood","Bois",8,1},{"matches","10 allumettes",3,10},
     {"lighter","Briquet",12},{"bag","Sac de couchage",35},
-    {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",2.5,-1.7},
+    {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",0,-1.75},
     {"lamp","Lanterne",40,nil,"prop_am_lantern_01a",1.8,1.3},
     {"stove","Rechaud",55,nil,"prop_am_camping_stove_01a",2.7,1.3},
-    {"small","Petite tente",80,nil,"prop_am_camping_tent_s_01a",-3.5,0},
-    {"large","Grande tente",150,nil,"prop_am_camping_tent_l_01b",-5,0},
-    {"kit","Kit complet",299}
+    {"kit","Kit complet",149}
 }
 local shop={note="",site=nil,actor=nil}
 local function duplicate(t)
@@ -238,6 +236,11 @@ local function readGear()
     for _,it in ipairs(goods) do
         local n=v[it[1]]
         if n~=nil and (type(n)~="number" or n<0 or n>1000000 or n%1~=0) then return {blocked=true} end
+    end
+    -- Preserve old ownership records, including on downgrade.
+    if v.small==1 or v.large==1 then
+        v=duplicate(v)
+        v.bag=1
     end
     return v
 end
@@ -260,7 +263,7 @@ local function buy(i)
     if not it[4] and owns(it[1]) then return "Deja acquis" end
     local d=duplicate(gear)
     for j,item in ipairs(goods) do
-        if j==i or i==10 then
+        if j==i or i==8 then
             local k=item[1]
             if item[5] and not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",vise.mm3_64(item[5])) then return "Modele absent" end
             d[k]=item[4] and ((d[k] or 0)+item[4]) or 1
@@ -268,7 +271,6 @@ local function buy(i)
             if item[5] then d["equip_"..k]=true end
         end
     end
-    if i==10 or i==9 then d.equip_small=false elseif i==8 then d.equip_large=false end
     local initial=cash(0)
     if not initial then return "Paiement indisponible" end
     if initial<it[3] then return "Fonds insuffisants" end
@@ -311,30 +313,30 @@ local function initNativeMenu()
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
     action("shopgps","GPS : magasin de camping","Remplace le point GPS par le magasin le plus proche.","gps")
-    page:add_toggle("real","Mode realiste","Bois + allumette ou briquet par feu. Sac ou tente pour dormir.",gear.real==true,function(on)
+    page:add_toggle("real","Mode realiste","Bois + allumette ou briquet par feu. Sac pour dormir.",gear.real==true,function(on)
         local d=duplicate(gear); d.real=on
         if not gear.pending and not storeGear(d) then log("SHOP: sauvegarde impossible.") end
     end)
     action("stock","Inventaire camping","Quantites partagees entre les personnages. Voir aussi vise.log.","stock")
-    for j=5,9 do
+    for j=5,7 do
         local k,label=goods[j][1],goods[j][2]
         page:add_toggle("equip_"..k,label.." (achat requis)","Installer au prochain feu si achete.",gear["equip_"..k]==true,function(on)
             if not owns(k) or gear.pending then return end
             local d=duplicate(gear); d["equip_"..k]=on
-            if on and k=="large" then d.equip_small=false end
-            if on and k=="small" then d.equip_large=false end
             storeGear(d)
         end)
     end
-    page:add_toggle("tent","Tente gratuite (mode libre)","Option historique hors mode realiste. Priorite aux tentes achetees.",B.tent,function(on)
-        B.tent=on
-        commitBindings()
+    page:add_toggle("flip","Retourner la chaise","Inverse le dossier au prochain camp, sans tourner le joueur.",B.flip,function(on)
+        B.flip=on; commitBindings()
+    end)
+    page:add_toggle("raised","Assise haute","Ajouter 40 cm si la pose est trop basse.",B.raised,function(on)
+        B.raised=on; commitBindings()
     end)
     action("remember","Memoriser ma tenue","Une invitation, cette session. Changer ensuite de personnage.","remember")
     action("create","Installer le feu","Creer le foyer et les buches devant le joueur.","create")
     action("remove","Retirer le feu","Supprimer uniquement le camp de ce mod.","remove")
     for _,hours in ipairs(sleepHours) do
-        action("sleep_"..hours,"Dormir "..hours.." h","Pres du feu, du tapis ou dans la tente.","sleep:"..hours)
+        action("sleep_"..hours,"Dormir "..hours.." h","Pres du feu, du tapis.","sleep:"..hours)
     end
     action("invite_lucia","Inviter Lucia (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:lucia")
     action("invite_jason","Inviter Jason (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:jason")
@@ -359,12 +361,13 @@ local function nativeMenuTick(dt)
     page:set_toggle("hotkeys",B.hotkeys)
     page:set_toggle("real",gear.real==true)
     page:set_label("stock","Bois "..(gear.wood or 0).." / Allumettes "..(gear.matches or 0)..(owns("lighter") and " / Briquet" or "")..(owns("bag") and " / Sac" or ""))
-    for j=5,9 do
+    for j=5,7 do
         local k=goods[j][1]
         page:set_toggle("equip_"..k,gear["equip_"..k]==true)
         page:set_label("equip_"..k,goods[j][2]..(owns(k) and " (acquis)" or " (achat requis)"))
     end
-    page:set_toggle("tent",B.tent)
+    page:set_toggle("flip",B.flip)
+    page:set_toggle("raised",B.raised)
     page:set_toggle("gameui",B.gameUI)
     page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
     syncElapsed=syncElapsed+math.min(math.max(dt,0),1)
@@ -621,12 +624,13 @@ local function begin()
     camp = {phase="ground", elapsed=0, x=x,y=y,z=z,lx=lx,ly=ly,lz=lz,
         models={pit,logs}, entities={}, index=1, asset=vise.joaat(CFG.asset), owner=h}
     camp.props={}
+    local px,py=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+    camp.yaw=facing(x-px,y-py)
     camp.real=gear.real
-    for j=5,9 do
+    for j=5,7 do
         local item=goods[j]
         local k=item[1]
-        local free=k=="small" and B.tent and not gear.real and not gear.equip_large
-        if free or (owns(k) and gear["equip_"..k]) then
+        if owns(k) and gear["equip_"..k] then
             local model=vise.mm3_64(item[5])
             if vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
                 local a,b,c=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,item[6],CFG.distance+item[7],0)
@@ -730,32 +734,38 @@ local function pose(r,ms)
     local seat=p.key=="chair"
     local offset=seat and CFG.chairForward or 0
     local x,y=p.x-math.sin(p.yaw)*offset,p.y+math.cos(p.yaw)*offset
-    local z=p.floor+(seat and CFG.chairHeight or CFG.tentHeight)
+    local z=p.floor+(seat and (CFG.chairHeight+(B.raised and 0.40 or 0)) or CFG.bedHeight)
     local ok,err=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
         "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,true,0,-1.0,false)
     log("POSE: "..p.key.." yaw="..p.yaw.." z="..z.." result="..tostring(ok or err))
     return ok
 end
+local function timedSleep(hours,target)
+    log("SLEEP: repos minute, "..hours.." h")
+    rest={phase="wait",elapsed=0,hours=hours,simple=true,target=target}
+    setOpen(false)
+end
 local function beginRest(hours,simple)
     if rest then return end
     local target=nearBed and spot or nil
-    if gear.real and not owns("bag") and not (target and target.tent) then
-        log("SHOP: Approchez de la tente ou achetez un sac."); return
+    if gear.real and not owns("bag") then
+        log("SHOP: Sac de couchage requis."); return
     end
     if not canRest(target) then log("Repos refuse : hors zone ou horloge indisponible."); return end
-    if simple and not target then return end
-    if simple and target then
-        rest={phase="wait",elapsed=0,hours=hours,simple=true,target=target}
-        return
-    end
+    local bag=owns("bag")
+    if simple and not bag then return end
+    if simple or (bag and not camp.bed) then timedSleep(hours,target); return end
     for _,native in ipairs({target and "TASK::TASK_START_SCENARIO_AT_POSITION" or "TASK::TASK_START_SCENARIO_IN_PLACE_HASH","PED::IS_PED_USING_SCENARIO_HASH","PED::IS_PED_USING_ANY_SCENARIO","TASK::CLEAR_PED_TASKS"}) do
-        if not vise.native.resolve(native) then log("SHOP: Animation indisponible. Essayez Sans animation."); return end
+        if not vise.native.resolve(native) then
+            if target then timedSleep(hours,target) else log("SHOP: Animation indisponible.") end
+            return
+        end
     end
     local h=player()
     if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then log("Terminer l'animation actuelle avant le repos."); return end
     -- Finite scenario means the game can recover even if the host unloads.
     rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0,started=false,target=target,hash=SLEEP_HASH}
-    if not pose(rest,15000) then rest=nil; return end
+    if not pose(rest,15000) then rest=nil; if target then timedSleep(hours,target) end; return end
     setOpen(false)
 end
 local function pauseAtCamp(mode)
@@ -798,6 +808,10 @@ local function restTick(dt)
     rest.elapsed=rest.elapsed+delta
     if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
     if not canInteract(rest.target) or (rest.phase~="pause" and not canRest(rest.target)) then stopRest(); log("Repos annule : heure non modifiee."); return end
+    if rest.simple and vise.native.resolve("PED::IS_PED_USING_ANY_SCENARIO")
+        and vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",camp.owner,false) then
+        stopRest(); log("SLEEP: action en cours, repos minute annule."); return
+    end
     if rest.phase=="wait" then
         if rest.elapsed>=2 then rest.phase,rest.elapsed="out",0 end
         return
@@ -805,6 +819,18 @@ local function restTick(dt)
     local playing=rest.simple or scenarioIs(rest.actor,rest.hash or SLEEP_HASH)
     if rest.phase=="pause" then
         if playing then rest.started=true end
+        if rest.hash==CHAIR and not playing and not rest.started and rest.elapsed>=3 then
+            if not vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",rest.actor,false) then
+                rest.hash=SIT_HASH; rest.elapsed=0
+                local p=rest.target
+                local ok=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
+                    "h,u32,v3,f32,i32,b,b,u32,f32,b->",rest.actor,SIT_HASH,
+                    p.x-math.sin(p.yaw)*0.65,p.y+math.cos(p.yaw)*0.65,p.floor,p.yaw,90000,true,true,0,-1.0,false)
+                log("POSE: chaise refusee, assise au sol="..tostring(ok))
+                if not ok then stopRest() end
+                return
+            end
+        end
         if (rest.shared and (guest~=rest.shared or guest.dismiss)) or rest.elapsed>=90
             or (not playing and (rest.started or rest.elapsed>=4)) then stopRest() end
         return
@@ -815,6 +841,13 @@ local function restTick(dt)
             else rest.observed=rest.observed+delta end
         elseif rest.started then stopRest(); log("SLEEP: interruption avant fondu.") return end
         if rest.observed>=5 then rest.phase,rest.elapsed="out",0
+        elseif rest.target and not rest.started and rest.elapsed>=5 then
+            if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",rest.actor,false) then
+                stopRest(); log("SLEEP: autre scenario, annulation.")
+            else
+                log("SHOP: Pose refusee. Repos minute, Echap pour annuler.")
+                timedSleep(rest.hours,rest.target)
+            end
         elseif rest.elapsed>=10 then stopRest(); log("SHOP: Animation refusee. Essayez Sans animation.") end
         return
     end
@@ -943,7 +976,7 @@ local function waypoint()
     if page then page:set_label("shopgps",msg) end
 end
 local function catalog(stage)
-    if stage=="kitinfo" then return {"Voir prix","Retour"},{"show:confirm10","show:list9"},"Tout inclus / doublons sans remise" end
+    if stage=="kitinfo" then return {"Voir prix","Retour"},{"show:confirm8","show:list7"},"Tout inclus / doublons sans remise" end
     if stage=="receipt" then return {"Continuer","Fermer"},{"show:list1","close"},shop.note end
     local i=tonumber(stage:match("^confirm(%d+)$"))
     if i then
@@ -957,11 +990,11 @@ local function catalog(stage)
             local it=goods[j]
             local acquired=not it[4] and owns(it[1])
             labels[#labels+1]=it[2]..(acquired and " (acquis)" or " $"..it[3])
-            actions[#actions+1]=acquired and "show:list"..i or (j==10 and "show:kitinfo" or "show:confirm"..j)
+            actions[#actions+1]=acquired and "show:list"..i or (j==8 and "show:kitinfo" or "show:confirm"..j)
         end
-        labels[3]=i==9 and "Debut" or "Suite"; actions[3]="show:list"..(i==9 and 1 or i+2)
+        labels[3]=i==7 and "Debut" or "Suite"; actions[3]="show:list"..(i==7 and 1 or i+2)
         labels[4]="Fermer"; actions[4]="close"
-        return labels,actions,"Camping "..((i+1)/2).."/5"
+        return labels,actions,"Camping "..((i+1)/2).."/4"
     end
     return {"Rayon camping"},{"show:list1"},"Leonida Outdoor Supply"
 end
@@ -1006,10 +1039,10 @@ local function groupSpec(stage)
         return {"Annuler le repos"},{"cancel_rest"}
     end
     if spot and spot.key=="chair" then
-        return {"S'asseoir face au feu"},{"pause:chair"}
+        return {"S'asseoir face au feu","Interagir avec le feu"},{"pause:chair","show:root"}
     end
     if nearBed then
-        local labels={spot.tent and "Utiliser la tente" or "Utiliser le couchage","Sans animation"}
+        local labels={"Utiliser le couchage","Sans animation"}
         local actions={"show:bed","show:simple"}
         if nearCamp then labels[3]="Interagir avec le feu"; actions[3]="show:root" end
         return labels,actions
@@ -1093,7 +1126,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.10.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.11.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1109,6 +1142,14 @@ end
 local function optionalBedding(c)
     local p=c.props[c.index-2]
     if not p or (p.key~="bed" and p.key~="blanket") then return false end
+    if p.key=="bed" and not p.retried then
+        local alt=vise.mm3_64("prop_am_mat_bamboo_01a")
+        if alt~=p.model and vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",alt) then
+            p.retried=true; p.model=alt; c.models[c.index]=alt; c.elapsed=0
+            log("BED: essai de la natte de secours.")
+            return true
+        end
+    end
     if p.key=="bed" then c.bed=nil end
     c.phase,c.elapsed="ignite",0
     log("BED: creation refusee "..p.key..", feu conserve.")
@@ -1250,16 +1291,15 @@ local function step(dt)
                 requestCleanup("placement refuse ou dans l'eau"); return
             end
             local p=c.props[c.index-2]
-            if p and (p.key=="chair" or p.key=="small" or p.key=="large" or p.key=="bed") then
-                p.tent=p.key=="small" or p.key=="large"
-                p.radius=p.tent and (p.key=="large" and 2.4 or 1.8) or p.key=="chair" and 1.45 or 1.25
+            if p and (p.key=="chair" or p.key=="bed") then
+                p.radius=p.key=="chair" and 1.15 or 1.35
                 p.handle=ent
-                p.yaw=facing(c.x-p.x,c.y-p.y)
-                local angle=p.yaw+(p.key=="chair" and CFG.chairYaw or 0)
+                p.yaw=p.key=="chair" and facing(c.x-p.x,c.y-p.y) or c.yaw
+                local angle=(p.yaw+(p.key=="chair" and (CFG.chairYaw+(B.flip and math.pi or 0)) or 0))%(2*math.pi)
                 if vise.native.resolve("ENTITY::SET_ENTITY_HEADING") then
                     vise.native.call("ENTITY::SET_ENTITY_HEADING","h,f32->",ent,angle)
                 end
-                if p.tent and vise.native.resolve("ENTITY::SET_ENTITY_COLLISION") then
+                if vise.native.resolve("ENTITY::SET_ENTITY_COLLISION") then
                     vise.native.call("ENTITY::SET_ENTITY_COLLISION","h,b,b,b->",ent,false,true,false)
                 end
             end
@@ -1330,5 +1370,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.10.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.11.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
