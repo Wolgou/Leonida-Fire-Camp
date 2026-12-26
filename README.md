@@ -2,7 +2,13 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.6.1 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.6.1.zip)**
+**[Download v0.7.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.7.0.zip)**
+
+## v0.7.0 — guest outfits, sleep timing and camping tent
+
+- In the VISE extension menu, select **Memoriser ma tenue** while playing the character you want to invite. Switch characters, place the camp and invite the first character. The outfit copy lasts for one dressing attempt in the same script session. Without it, the script tries the loaded partner of the matching model. Missing outfit APIs or failed streaming can leave the generic appearance. See `LOOK` in vise.log.
+- Sleep requires five continuous seconds of scenario detection before the fade and clock change. This does not verify the visible pose.
+- Enable **Petite tente au prochain camp** before placing a camp. Allow space to the left of the fire. The tent is decorative and removed with the camp. No purchases or sleeping bags included.
 
 ## v0.6.1 — native VISE GameUI interaction
 - Install the fire, approach it within 3 m on foot and follow the game's native contextual prompt **Interagir avec le feu**. No controller chord, external controller polling or overlay required for this interaction. The game selects the button glyphs.
@@ -20,6 +26,6 @@ Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
 See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-47 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
+54 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
-Previous archives: [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

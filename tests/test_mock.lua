@@ -13,6 +13,17 @@ local function scenario(options)
     m.clock=22; m.advances=0; m.scenarios={}; m.guestSpawns=0; m.models={}; m.guestModel=nil; m.visible={}; m.groups={}; m.gen=1; m.groupNext=0; m.closed=0; m.polls=0
     local lucia="0x6B13B6B43F959856"; local jason="0xFBF1DAE41545B75D"
     m.playerModel=options.playerLucia and lucia or jason
+    if options.live then m.models[h(8)]=options.wrong and jason or lucia end
+    m.collections=0; m.applied=0
+    define("MISC::_REQUEST_OUTFIT_COLLECTION","->i32",function() m.collections=m.collections+1; return 42 end)
+    define("MISC::_RELEASE_OUTFIT_COLLECTION","i32->",function(c) assert(c==42); m.collections=m.collections-1 end)
+    define("MISC::_COPY_PED_OUTFIT_TO_COLLECTION","h,i32->b",function(e,c) m.copied=e; return not options.copyFail end)
+    define("VISE::_LOAD_OUTFIT_COLLECTION","i32->b",yes)
+    define("MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION","i32->h",function() return h(9) end)
+    define("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",function() return not options.stall end)
+    define("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED","h,h,b->b",function(e,r,b)
+        assert(e==h(4) and r==h(9) and b==false); m.applied=m.applied+1; return true
+    end)
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
@@ -31,7 +42,7 @@ local function scenario(options)
     define("ENTITY::GET_ENTITY_MODEL","h->u64",function(e) return e==h(1) and m.playerModel or m.models[e] end)
     define("PLAYER::GET_PLAYER_INDEX","->i32",function() return 0 end)
     define("PLAYER::_GET_PLAYER_CHARACTER_HASH","i32->u32",function() return options.playerLucia and 0xD058819F or 0x072B3FF4 end)
-    define("PLAYER::_GET_PARTNER_PED","->h",function() return options.partnerGuest and h(4) or nil end)
+    define("PLAYER::_GET_PARTNER_PED","->h",function() return options.partnerGuest and h(4) or options.live and h(8) or nil end)
     define("PERSCHAR::_IS_PERSISTENT_CHARACTER_VALID","h->b",function(e) return options.persistentGuest==true end)
     define("ENTITY::SET_ENTITY_VISIBLE","h,b->",function(e,v) assert(e~=h(1) and m.objects[e] and v==true); m.visible[e]=v end)
     define("ENTITY::SET_ENTITY_ALPHA","h,i32,b->",function(e,a,b) assert(e~=h(1) and m.objects[e] and a==255 and b==false) end)
@@ -45,7 +56,7 @@ local function scenario(options)
         m.pending[m.next]={left=options.guestDelay or 1,handle=h(m.next+1),model=model}
         return m.next
     end)
-    define("ENTITY::DOES_ENTITY_EXIST","h->b",function(e) return e==h(1) or m.objects[e]~=nil end)
+    define("ENTITY::DOES_ENTITY_EXIST","h->b",function(e) return e==h(1) or (options.live and e==h(8)) or m.objects[e]~=nil end)
     define("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",function() return options.vehicle or false end)
     define("PED::IS_PED_DEAD_OR_DYING","h,b->b",no)
     define("ENTITY::IS_ENTITY_IN_WATER","h->b",no)
@@ -60,6 +71,7 @@ local function scenario(options)
     define("STREAMING::HAS_NAMED_PTFX_ASSET_LOADED","u32->b",function() return not options.noAsset end)
     define("STREAMING::REMOVE_NAMED_PTFX_ASSET","u32->",function() m.asset=false end)
     define("VISE::_CREATE_OBJECT_TRACKED","u64,v3,b->u32",function(model,x,y,z,dyn)
+        if model=="prop_am_camping_tent_s_01a" then m.tent=x end
         if options.refuseSpawn then return 0 end
         m.next=m.next+1; m.pending[m.next]={left=options.delay or 1,handle=h(m.next+1)}; return m.next
     end)
@@ -239,7 +251,7 @@ tests["invalid saved bindings repaired"]=function()
 end
 tests["standalone sleep"]=function()
     local m=scenario(); m:run(30,"F7"); m.py=1
-    m:run(1,"F9"); selectRow(m,7); m:run(12)
+    m:run(1,"F9"); selectRow(m,7); m:run(28)
     assert(m.advances==1 and m.clock==4 and m.fx)
 end
 if realMenuBridge then
@@ -252,7 +264,7 @@ if realMenuBridge then
     tests["VISE sleep all durations and duplicate polling"]=function()
         for _,h in ipairs({1,3,6,8}) do
             local m=scenario({viseMenu=true}); m:click("create"); m:run(30); m.py=1
-            m:click("sleep_"..h); m:run(10)
+            m:click("sleep_"..h); m:run(28)
             assert(m.advances==1 and m.clock==(22+h)%24 and m.fx)
             m:click("sleep_"..h,"action",false,m.seq); m:run(10); assert(m.advances==1)
         end
@@ -285,7 +297,7 @@ if realMenuBridge then
     end
     tests["VISE menu works without HUD"]=function()
         local m=scenario({viseMenu=true,noHud=true})
-        m:click("create"); m:run(30); m.py=1; m:click("sleep_3"); m:run(10)
+        m:click("create"); m:run(30); m.py=1; m:click("sleep_3"); m:run(28)
         assert(m.advances==1 and m.fx); m:click("remove"); m:run(5); m:empty()
     end
 end
@@ -293,7 +305,7 @@ tests["native interaction without controller API or HUD"]=function()
     local m=scenario({gameUI=true,noHud=true}); m:run(2); assert(not m.activeGroup)
     m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
     m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
-    m:choose(3); m:expectGroup("6 heures"); m:choose(2); m:run(12)
+    m:choose(3); m:expectGroup("6 heures"); m:choose(2); m:run(28)
     assert(m.advances==1 and m.clock==6 and m.animStarts==1 and m.animStops==1)
     m:expectGroup("Interagir avec le feu"); m.py=12; m:run(2); assert(not m.activeGroup)
 end
@@ -301,7 +313,7 @@ tests["native duration back neither sleeps nor removes"]=function()
     local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
     m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
     m:choose(4); m:expectGroup("Dormir"); assert(m.advances==0 and m.fx)
-    m:choose(1); m:expectGroup("1 heure"); m:choose(1); m:run(12)
+    m:choose(1); m:expectGroup("1 heure"); m:choose(1); m:run(28)
     assert(m.advances==1 and m.clock==23)
 end
 tests["native group cleanup and retry"]=function()
@@ -353,7 +365,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.6.1") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.7.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -386,6 +398,44 @@ if realMenuBridge then
         local m=scenario({viseMenu=true,protectedGuest=true}); m:click("create"); m:run(30); m.py=1
         m:click("invite_lucia"); m:run(8); assert(m.guestSpawns==1 and not m.animStarts)
         m:click("remove"); m:run(8); assert(m.deletes==2) -- protected candidate untouched
+    end
+end
+tests["tent placement and cleanup"]=function()
+    local m=scenario({saved={bindings={tent=true}}}); m:run(30,"F7")
+    assert(m.fx and m.next==3 and m.tent==-3.5); m:run(5,"F8"); m:empty(); assert(m.deletes==3)
+end
+tests["no skip during entry or after interruption"]=function()
+    local m=scenario(); m:run(30,"F7"); m.py=1; m:run(1,"F9"); selectRow(m,7)
+    m:run(18); assert(m.advances==0 and m.animStarts==1)
+    m.scenarios={}; m:run(30); assert(m.advances==0)
+end
+if realMenuBridge then
+    tests["tent toggle persists"]=function()
+        local m=scenario({viseMenu=true}); m:click("tent","toggle",true); assert(m.saved.bindings.tent)
+        m:click("create"); m:run(30); assert(m.tent and m.fx)
+    end
+    tests["remember then switch lead"]=function()
+        local o={viseMenu=true,playerLucia=true}; local m=scenario(o); m:click("remember")
+        assert(m.collections==1); o.playerLucia=false; m.playerModel="0xFBF1DAE41545B75D"
+        m:click("create"); m:run(30); m.py=1; m:click("invite_lucia"); m:run(10)
+        assert(m.applied==1 and m.collections==0 and m.copied==string.rep(string.char(1),16))
+    end
+    tests["remember unload without camp"]=function()
+        local m=scenario({viseMenu=true}); m:click("remember"); assert(m.collections==1)
+        m.unload("reload"); assert(m.collections==0)
+    end
+    tests["live outfit success and fallbacks"]=function()
+        for _,o in ipairs({{success=true},{wrong=true},{stall=true},{copyFail=true},{missingNative="VISE::_LOAD_OUTFIT_COLLECTION"}}) do
+            o.live=true; o.viseMenu=true; local m=scenario(o); m:click("create"); m:run(30); m.py=1
+            m:click("invite_lucia"); m:run(30); assert(m.collections==0 and m.applied==(o.success and 1 or 0) and m.fx)
+            if o.success then assert(m.copied==string.rep(string.char(8),16)) end
+            m:click("remove"); m:run(5); m:empty()
+        end
+    end
+    tests["dismiss while loading outfit"]=function()
+        local m=scenario({viseMenu=true,live=true,stall=true}); m:click("create"); m:run(30); m.py=1
+        m:click("invite_lucia"); m:run(5); assert(m.collections==1); m:click("dismiss"); m:run(5)
+        assert(m.collections==0 and m.applied==0)
     end
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)

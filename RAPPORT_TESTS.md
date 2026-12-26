@@ -156,3 +156,9 @@ PASS 18/18
 - Tests GameUI avec API simulée selon la documentation : proximité, ouverture par sélection native, navigation et retour, choix du sommeil et annulation, invitation, fermeture à l'éloignement, réinitialisation de la génération du bridge, erreur de fermeture transitoire et réessai, API manquante, fonctionnement sans overlay ni API manette.
 - Tests invités : clés 64-bit des deux protagonistes, contrôle de type ped, identité du joueur, protection du partenaire/perschar, résultat de création différé, modèle exact, requête de visibilité, renvoi et nettoyage. Les appels natifs sont simulés, pas exécutés dans le jeu.
 - À tester en jeu : affichage réel des prompts/glyphes, choix par la manette, animation effective, disponibilité des modèles, apparition du PNJ, effets sur les missions et compatibilité exacte du runtime VISE installé. Aucun lancement GTA VI/Bogdy effectué.
+
+## v0.7.0
+
+Compilation Luau et validation stricte VISE réussies, 106 noms, aucune erreur ni avertissement. 36/36 tests Lua inclus dans 54/54 tests Luau avec menu_bridge. Les simulations couvrent la copie du partenaire chargé, la mémorisation avant changement de protagoniste, le modèle incompatible, les API manquantes, les délais de chargement, la libération au renvoi et au déchargement, la tente optionnelle et son nettoyage, et une interruption du repos après 4,5 s sans changement d’heure.
+
+Les appels natifs sont simulés. Le moteur peut signaler un scénario actif avant la pose couchée. Les 5 s constituent une marge choisie pour cette transition. Rendu des tenues, survie de la collection au changement de personnage, animation visible, position et collisions de la tente restent à vérifier dans GTA VI. Les éditions ASI et ViceHook Lua sont inchangées.

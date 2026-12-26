@@ -1,7 +1,7 @@
-# Leonida Campfire v0.6.1 — prototype expérimental
+# Leonida Campfire v0.7.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.6.1, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.7.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,7 +13,15 @@ L’archive comprend l’édition VISE v0.6.1, l’ASI x64 et son code source v0
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
-## Nouveau en v0.6.1 : interaction intégrée au jeu via VISE GameUI
+## Tenues, repos et tente en v0.7.0
+
+Dans **VISE > Extensions & Custom Menus > Leonida Campfire**, choisir **Memoriser ma tenue** en jouant le personnage à inviter. Par exemple, habiller Lucia, mémoriser sa tenue, passer à Jason dans la même session, installer le camp et inviter Lucia. Une copie par personnage, consommée à la première tentative d’habillage. Refaire la copie après un rechargement du script. Le mod ne sauvegarde aucune tenue sur disque.
+
+Sans copie mémorisée, le mod essaie de copier la tenue du partenaire déjà chargé si son modèle correspond. En cas d’échec ou si VISE ne fournit pas `_LOAD_OUTFIT_COLLECTION`, le PNJ conserve son apparence générique. Vérifier les lignes `LOOK` de `vise.log`. Le jeu peut ne pas reproduire tous les accessoires, cheveux ou détails physiques.
+
+Activer **Petite tente au prochain camp** avant F7. Cette option est désactivée par défaut. Prévoir un terrain dégagé sur la gauche du feu à environ 3,5 m. Le mod vérifie le sol au centre de la tente, sans contrôler tout son volume. Si le modèle ou le sol manque, le feu reste disponible seul. Un échec pendant la création ou le placement entraîne le retrait du camp. F8 retire aussi la tente. Elle est décorative. Le repos commence à la position du joueur, près du feu. Aucun achat en magasin, débit d’argent ou sac de couchage dans cette version.
+
+## Interaction intégrée au jeu via VISE GameUI
 
 **Édition VISE Luau uniquement.** Remplacer l'ancien script par celui de cette archive. Ne pas installer l'ASI en parallèle.
 
@@ -24,7 +32,7 @@ L’archive comprend l’édition VISE v0.6.1, l’ASI x64 et son code source v0
 
 L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le moteur gère les contrôles contextuels et leurs glyphes sans lecture manette propre au mod. Aucun overlay VISE nécessaire pour ces prompts, contrairement au HUD indépendant F9 et au fondu du repos. Les prompts ne sont pas attachés à l'objet du feu : leur disponibilité est contrôlée par la distance. Ils sont fermés quand le contexte est perdu, le camp retiré ou le script normalement déchargé. La fermeture est réessayée en cas d'erreur transitoire.
 
-- **Sommeil animé :** scénario GTA VI `lying_ground_facedown_sleep` (0xCCB80502) en place, durée finie 6,5 s. Le script attend que le moteur confirme le scénario pendant 1 s avant le fondu, puis avance l'heure et essaie de terminer uniquement ce scénario. L'action native **Annuler le repos** ou Échap annule avant l'avance de l'heure. Si le scénario est refusé/interrompu ou que les conditions changent, l'heure ne change pas. Pas de sauvegarde.
+- **Sommeil animé :** scénario GTA VI `lying_ground_facedown_sleep` (0xCCB80502) en place, durée maximale demandée de 15 s. Le script attend que le moteur confirme le scénario pendant 5 s continues avant le fondu de 0,5 s, puis avance l'heure et essaie de terminer uniquement ce scénario. L'action native **Annuler le repos** ou Échap annule avant l'avance de l'heure. Si le scénario est refusé/interrompu ou que les conditions changent, l'heure ne change pas. Pas de sauvegarde.
 - **Inviter Lucia/Jason :** les vrais modèles de protagonistes répertoriés sont `player_story000_00` (Lucia, `0x6B13B6B43F959856`) et `player_story000_01` (Jason, `0xFBF1DAE41545B75D`). Les noms précédents `player_lucia` et `player_jason` identifient les personnages persistants et ne conviennent pas comme clés de modèle. Contrôle du modèle et de l'identité du joueur avant création, protection des acteurs de l'histoire, validation du handle et du modèle retourné, demande de visibilité et scénario `sit_ground` (120 s maximum). Un seul invité temporaire : ne déplace ni ne modifie le véritable compagnon de l'histoire. Les appels et modèles sont documentés, mais leur disponibilité et rendu dans le moteur doivent être testés.
 - **Diagnostic :** dans VISE > Extensions & Custom Menus > Leonida Campfire, sélectionner **Diagnostic : GameUI et invitations**. Chercher dans `vise.log` les lignes Campfire contenant `GAMEUI`, `DIAG` ou `INVITE_`. Le menu affiche aussi **Interaction native pres du feu**, activée par défaut, pour désactiver/réactiver l'interaction. En cas d'absence de GameUI, le menu Extensions et les raccourcis clavier restent disponibles.
 - Les prérequis de création suivie VISE restent nécessaires, notamment `VISE::_CREATE_PED_TRACKED` pour les invités. Les tags VISE 0.9.1 et 0.9.10 documentent GameUI mais pas les extensions de création suivie utilisées. Ne pas interpréter la présence du prompt ou d'un menu comme confirmation de spawn.
@@ -44,14 +52,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.6.1 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.7.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.6.1, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.7.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

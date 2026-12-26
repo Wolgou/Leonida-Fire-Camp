@@ -1,4 +1,4 @@
--- Leonida Campfire 0.6.1 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.7.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -70,13 +70,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,tent=saved.tent==true,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,tent=B.tent,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -196,6 +196,11 @@ local function initNativeMenu()
     local function action(id,label,description,command)
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
+    page:add_toggle("tent","Petite tente au prochain camp","Activer avant de poser le feu. Prevoir du terrain libre a gauche.",B.tent,function(on)
+        B.tent=on
+        commitBindings()
+    end)
+    action("remember","Memoriser ma tenue","Une invitation, cette session. Changer ensuite de personnage.","remember")
     action("create","Installer le feu","Creer le foyer et les buches devant le joueur.","create")
     action("remove","Retirer le feu","Supprimer uniquement le camp de ce mod.","remove")
     for _,hours in ipairs(sleepHours) do
@@ -222,6 +227,7 @@ local function nativeMenuTick(dt)
     if not bridge or not page then return end
     bridge:poll()
     page:set_toggle("hotkeys",B.hotkeys)
+    page:set_toggle("tent",B.tent)
     page:set_toggle("gameui",B.gameUI)
     page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
     syncElapsed=syncElapsed+math.min(math.max(dt,0),1)
@@ -313,6 +319,74 @@ local function protectedActor(h)
     local record=vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",h)
     return valid(record) and vise.native.call("PERSCHAR::_IS_PERSISTENT_CHARACTER_VALID","h->b",record)
 end
+-- Only collections allocated here are released. A remembered outfit is single-use.
+local remembered={}
+local function releaseLook(c)
+    if c~=nil then
+        local ok=pcall(vise.native.call,"MISC::_RELEASE_OUTFIT_COLLECTION","i32->",c)
+        if not ok then log("LOOK: liberation impossible.") end
+    end
+end
+local function copyLook(h,model)
+    if not exists(h) then return nil end
+    local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",h)
+    if type(actual)~="string" or actual:upper()~=model:upper() then return nil end
+    for _,n in ipairs({"MISC::_REQUEST_OUTFIT_COLLECTION","MISC::_RELEASE_OUTFIT_COLLECTION",
+        "MISC::_COPY_PED_OUTFIT_TO_COLLECTION","VISE::_LOAD_OUTFIT_COLLECTION",
+        "MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION","MISC::_HAS_OUTFIT_REQUEST_LOADED",
+        "INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED"}) do
+        if not vise.native.resolve(n) then log("LOOK: API absente "..n); return nil end
+    end
+    local c=vise.native.call("MISC::_REQUEST_OUTFIT_COLLECTION","->i32")
+    if type(c)~="number" or c==-1 then return nil end
+    local ok,copied=pcall(vise.native.call,"MISC::_COPY_PED_OUTFIT_TO_COLLECTION","h,i32->b",h,c)
+    if ok and copied then return c end
+    releaseLook(c)
+end
+local function rememberLook()
+    local h=player()
+    if not h then return end
+    for name,m in pairs(guestModels) do
+        local c=copyLook(h,m.key)
+        if c then
+            releaseLook(remembered[name])
+            remembered[name]=c
+            log("LOOK: tenue memorisee pour "..name)
+            if page then page:set_label("remember","Tenue memorisee ("..name..") / memoriser a nouveau") end
+            return
+        end
+    end
+    log("LOOK: copie impossible.")
+end
+local function clearLook(g)
+    releaseLook(g.look)
+    g.look=nil
+    g.lookReq=nil
+end
+local function startLook(g)
+    g.look=remembered[g.name]
+    remembered[g.name]=nil
+    if g.look then
+        if page then page:set_label("remember","Memoriser ma tenue") end
+    else
+        local src=vise.native.call("PLAYER::_GET_PARTNER_PED","->h")
+        if src~=g.handle and src~=player() then g.look=copyLook(src,g.model) end
+    end
+    if not g.look or not vise.native.call("VISE::_LOAD_OUTFIT_COLLECTION","i32->b",g.look) then
+        clearLook(g)
+        log("LOOK: tenue par defaut. Memoriser la tenue avant de changer de personnage.")
+    end
+end
+local function pollLook(g)
+    if g.elapsed>=5 then log("LOOK: delai depasse."); return true end
+    g.lookReq=g.lookReq or vise.native.call("MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION","i32->h",g.look)
+    if not vise.native.call("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",g.lookReq) then return false end
+    local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",g.handle)
+    if type(actual)~="string" or actual:upper()~=g.model:upper() then return true end
+    local applied=vise.native.call("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED","h,h,b->b",g.handle,g.lookReq,false)
+    log("LOOK: application "..g.name.."="..tostring(applied))
+    return true
+end
 local function guestTick(dt)
     local g=guest
     if not g then return true end
@@ -337,6 +411,7 @@ local function guestTick(dt)
             return true
         end
         if not g.dismiss and not unsuitable(h) then
+            if not pcall(startLook,g) then clearLook(g); log("LOOK: copie refusee.") end
             -- Async spawned peds can remain invisible unless explicitly shown.
             vise.native.call("ENTITY::SET_ENTITY_VISIBLE","h,b->",h,true)
             vise.native.call("ENTITY::SET_ENTITY_ALPHA","h,i32,b->",h,255,false)
@@ -346,19 +421,24 @@ local function guestTick(dt)
         else g.dismiss=true end
     end
     if g.handle then
-        if not exists(g.handle) then guest=nil; return true end
+        if not exists(g.handle) then clearLook(g); guest=nil; return true end
         if protectedActor(g.handle) then
-            guest=nil; log("Invite devenu personnage protege : aucune suppression."); return true
+            clearLook(g); guest=nil; log("Invite devenu personnage protege : aucune suppression."); return true
         end
         if g.dismiss or unsuitable(g.handle) or g.elapsed>120 then
+            clearLook(g)
             local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",g.handle)
             if type(actual)~="string" or actual:upper()~=g.model:upper() then
                 guest=nil; log("INVITE_MODEL_MISMATCH: suppression annulee.")
                 return true
             end
             deleteOwned(g.handle)
-            if not exists(g.handle) then guest=nil; return true end
+            if not exists(g.handle) then clearLook(g); guest=nil; return true end
             return false
+        elseif g.look then
+            local ok,done=pcall(pollLook,g)
+            if not ok then log("LOOK: erreur "..tostring(done)) end
+            if not ok or done then clearLook(g) end
         end
     end
     return guest==nil
@@ -402,6 +482,13 @@ local function begin()
     end
     camp = {phase="ground", elapsed=0, x=x,y=y,z=z,lx=lx,ly=ly,lz=lz,
         models={pit,logs}, entities={}, index=1, asset=vise.joaat(CFG.asset), owner=h}
+    if B.tent then
+        local tent=vise.mm3_64("prop_am_camping_tent_s_01a")
+        if vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",tent) then
+            camp.tx,camp.ty,camp.tz=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,-3.5,CFG.distance,0)
+            camp.models[3]=tent
+        else log("TENT: modele indisponible, feu seul.") end
+    end
     log("Recherche d'un sol stable...")
 end
 local function canInteract()
@@ -446,8 +533,8 @@ local function beginRest(hours)
     local h=player()
     if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then log("Terminer l'animation actuelle avant le repos."); return end
     -- Finite scenario means the game can recover even if the host unloads.
-    rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0}
-    vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SLEEP_HASH,6500,true,0,-1.0,false)
+    rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0,started=false}
+    vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SLEEP_HASH,15000,true,0,-1.0,false)
     setOpen(false)
 end
 local function restTick(dt)
@@ -461,9 +548,12 @@ local function restTick(dt)
     if not canRest() then stopRest(); log("Repos annule : heure non modifiee."); return end
     local playing=scenarioIs(rest.actor,SLEEP_HASH)
     if rest.phase=="anim" then
-        if playing then rest.observed=rest.observed+delta else rest.observed=0 end
-        if rest.observed>=1 then rest.phase,rest.elapsed="out",0
-        elseif rest.elapsed>=3 then stopRest(); log("Animation refusee : heure non modifiee.") end
+        if playing then
+            if not rest.started then rest.started=true; log("SLEEP: scenario detecte, attente de 5 s avant fondu.")
+            else rest.observed=rest.observed+delta end
+        elseif rest.started then stopRest(); log("SLEEP: interruption avant fondu.") return end
+        if rest.observed>=5 then rest.phase,rest.elapsed="out",0
+        elseif rest.elapsed>=10 then stopRest(); log("Animation refusee : heure non modifiee.") end
         return
     end
     if not playing then stopRest(); log("Animation interrompue : heure non modifiee."); return end
@@ -644,7 +734,7 @@ local function diagnostics()
     if vise.gameui and type(vise.gameui.status)=="function" then
         local ok,v=pcall(vise.gameui.status); if ok then status=tostring(v) end
     end
-    log("DIAG: v0.6.1 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.7.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -677,7 +767,8 @@ local function step(dt)
         end
     end
     if action then closeContext("menu externe") else action=contextTick(dt,nearCamp) end
-    if action=="diagnostic" then diagnostics()
+    if action=="remember" then local ok,err=pcall(rememberLook); if not ok then log("LOOK: "..tostring(err)) end
+    elseif action=="diagnostic" then diagnostics()
     elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
     elseif action=="standalone" then
         if menuSupported then setOpen(true) else log("HUD indisponible.") end
@@ -706,6 +797,14 @@ local function step(dt)
         local gz = ground(c.x,c.y,c.z)
         local lz = ground(c.lx,c.ly,c.lz)
         if gz and lz and math.abs(gz-lz) < 0.65 then
+            if c.models[3] then
+                local tz=ground(c.tx,c.ty,c.tz)
+                if not tz or math.abs(tz-gz)>0.65 then
+                    if c.elapsed<CFG.groundTimeout then return end
+                    c.models[3]=nil
+                    log("TENT: sol inadapte, feu seul.")
+                else c.tz=tz end
+            end
             c.z,c.lz = gz,lz
             c.assetRequested = true
             vise.native.call("STREAMING::REQUEST_NAMED_PTFX_ASSET", "u32->", c.asset)
@@ -719,6 +818,7 @@ local function step(dt)
         if not c.req then
             local x,y,z = c.x,c.y,c.z
             if c.index == 2 then x,y,z = c.lx,c.ly,c.lz end
+            if c.index==3 then x,y,z=c.tx,c.ty,c.tz end
             local req = vise.native.call("VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32",
                 c.models[c.index], x,y,z+0.15,false)
             if not req or req == 0 then requestCleanup("creation refusee"); return end
@@ -773,7 +873,11 @@ vise.on_tick(function(dt)
     end
 end)
 vise.on_unload(function(reason)
-    if reason~="shutdown" then pcall(closeContext,"unload") end
+    if reason~="shutdown" then
+        pcall(closeContext,"unload")
+        for _,c in pairs(remembered) do releaseLook(c) end
+        if guest then clearLook(guest) end
+    end
     if context.id then log("GAMEUI: fermeture non confirmee au dechargement.") end
     if not camp then return end
     if reason == "shutdown" or not vise.native.available() then
@@ -794,5 +898,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.6.1 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.7.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
