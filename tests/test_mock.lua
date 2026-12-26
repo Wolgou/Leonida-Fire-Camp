@@ -152,7 +152,12 @@ local function scenario(options)
     local env=setmetatable({}, {__index=_G})
     env.buffer={create=function(n) return {} end, readf32=function(b,i) return b[i] end,
         fromstring=function(s) return {handle=s} end}
+    m.events={};m.listeners={}
     env.vise={
+        events=options.camera and {on=function(name,cb) m.listeners[name]=cb end,emit=function(name,v)
+            assert(name=="leonida.camp.camera.v1")
+            table.insert(m.events,v)
+        end} or nil,
         storage={get=function(k) return m.saved[k] or (options.bindings and options.bindings[k]) end,
                  set=function(k,v) if options.saveFail or (options.failCommit and k=="campgear1" and v.wood==1 and not v.pending) then return false end; m.saved[k]=v; return true end},
         ui=not options.noHud and {available=yes, on_hud=function(f) m.hud=f end, viewport_size=function() return 1920,1080 end,
@@ -430,7 +435,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.14.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.15.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -618,6 +623,22 @@ tests["lying interrupted during choice"]=function()
     m:choose(2); m:expectGroup("1 heure"); m.scenarios={}; m:choose(1)
     m:run(32); assert(m.advances==0); m:expectGroup("Utiliser le couchage")
 end
+tests["pause shortcut and VISE restore"]=function()
+    local m=scenario({camera=true})
+    m.listeners["leonida.camp.menu.v1"](true);m:run(1);m:run(1,"ENTER");m:run(35)
+    assert(m.fx);m.listeners["vise.mods.restore_all"]();m:run(5);m:empty()
+end
+tests["camera lifecycle and opt out"]=function()
+    for _,enabled in ipairs({true,false}) do
+        local m=scenario({camera=true,gameUI=true,saved={bindings={cinema=enabled},campgear1={bag=1}}})
+        m:run(35,"F7"); m.px,m.py=-3.2,3.65; m:expectGroup("Utiliser le couchage")
+        m:choose(1); m:expectGroup("Se reposer"); assert(#m.events==0)
+        m:choose(2); m:run(8)
+        if enabled then assert(type(m.events[1])=="string" and m.events[2]==true) end
+        m:run(1,"ESCAPE"); m:run(5)
+        if enabled then assert(m.events[#m.events]==false) else assert(#m.events==0) end
+    end
+end
 tests["bed timed sleep"]=function()
     local m=bedCamp(); m:choose(3); m:expectGroup("1 heure"); m:choose(2); m:run(28)
     assert(m.pose.hash==0xCFA764BC and not m.pose.tp)
@@ -662,7 +683,7 @@ tests["chair centered and faces fire for two headings"]=function()
     for _,rot in ipairs({true,false}) do
         local m=chairCamp(rot,false,false)
         assert(m.chair.x==(rot and -1.45 or 0) and m.chair.y==(rot and 0 or 1.45))
-        assert(m.solid and math.abs((rot and -m.pose.x or m.pose.y)-1.70)<0.001)
+        assert(not m.pose.tp and m.solid and math.abs((rot and -m.pose.x or m.pose.y)-1.70)<0.001)
         assert(m.pose.hash==0xCE2530B4 and math.abs(m.pose.z-10.44)<0.001 and math.abs(m.yaw-m.pose.yaw-math.pi)<0.001)
         assert(math.abs(m.pose.yaw-(rot and math.pi/2 or 0))<0.001)
         m:choose(1); m:run(3); assert(m.animStops==1 and m.advances==0)
@@ -758,7 +779,7 @@ tests["boombox chair controls keep player seated"]=function()
 end
 tests["chair alternate lean pose"]=function()
     local m=chairCamp(false,false,"first"); m:run(14)
-    assert(m.pose.hash==0x2B70AE24 and m.animStarts==2)
+    assert(m.pose.tp and m.pose.hash==0x2B70AE24 and m.animStarts==2)
     m:choose(1); m:run(3); assert(m.animStops==1)
 end
 tests["bed and blanket move together with sleep pose"]=function()

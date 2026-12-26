@@ -11,7 +11,10 @@
 #include <memory>
 
 namespace {
-HMODULE module=nullptr, hook=nullptr;
+HMODULE hook=nullptr;
+#ifndef LC_KEROSENE
+HMODULE module=nullptr;
+#endif
 using Handler=void(*)(DWORD,WORD,BYTE,BOOL,BOOL,BOOL,BOOL);
 template<class T> T lookup(const char* name){return reinterpret_cast<T>(GetProcAddress(hook,name));}
 struct Api {
@@ -170,6 +173,9 @@ public:
         if(api.notify)api.notify(line.c_str());
     }
 };
+#ifdef LC_KEROSENE
+}
+#else
 std::unique_ptr<HookGame> game;
 std::unique_ptr<lc::Campfire> camp;
 lc::Input pending;
@@ -245,3 +251,5 @@ BOOL WINAPI DllMain(HMODULE h,DWORD reason,LPVOID reserved){
     }
     return TRUE;
 }
+
+#endif

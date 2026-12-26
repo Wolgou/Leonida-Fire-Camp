@@ -1,4 +1,4 @@
--- Leonida Campfire 0.14.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.15.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, matLift=0.10,
@@ -89,13 +89,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,oldBox=saved.oldBox==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,oldBox=saved.oldBox==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,cinema=saved.cinema~=false,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,cinema=B.cinema,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -344,6 +344,9 @@ local function initNativeMenu()
     page:add_toggle("flip","Retourner la chaise","Inverse le dossier au prochain camp, sans tourner le joueur.",B.flip,function(on)
         B.flip=on; commitBindings()
     end)
+    page:add_toggle("cinema","Camera de repos","Sur le tapis avec Leonida_camera.asi (VISE).",B.cinema,function(on)
+        B.cinema=on; commitBindings()
+    end)
     page:add_toggle("raised","Assise haute","Ajouter 6 cm si la pose est trop basse.",B.raised,function(on)
         B.raised=on; commitBindings()
     end)
@@ -385,6 +388,7 @@ local function nativeMenuTick(dt)
         page:set_label("equip_"..k,goods[j][2]..(owns(k) and " (acquis)" or " (achat requis)"))
     end
     page:set_toggle("flip",B.flip)
+    page:set_toggle("cinema",B.cinema)
     page:set_toggle("raised",B.raised)
     page:set_toggle("gameui",B.gameUI)
     page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
@@ -859,7 +863,31 @@ end
 local function scenarioIs(h,hash)
     return exists(h) and vise.native.call("PED::IS_PED_USING_SCENARIO_HASH","h,u32->b",h,hash)
 end
+local function cameraEvent(value)
+    if vise.events and type(vise.events.emit)=="function" then
+        local ok=pcall(vise.events.emit,"leonida.camp.camera.v1",value)
+        return ok
+    end
+    return false
+end
+local function cameraStop(r)
+    if r and r.camera then cameraEvent(false); r.camera=nil end
+end
+local function cameraTick(r,dt)
+    if not B.cinema then cameraStop(r); return end
+    if not r or not r.started or not r.target or r.target.key~="bed" then return end
+    if not r.camera then
+        local p=r.target
+        local msg=string.format("%d,%d,%d,%d",math.floor(p.x*100),math.floor(p.y*100),
+            math.floor(p.floor*100),math.floor(p.yaw*10000))
+        if cameraEvent(msg) then r.camera=0 end
+    else
+        r.camera=r.camera+dt
+        if r.camera>=0.35 then cameraEvent(true); r.camera=0 end
+    end
+end
 stopRest=function()
+    cameraStop(rest)
     local r=rest
     rest=nil
     if not r or not r.actor or not vise.native.available() then return end
@@ -899,7 +927,7 @@ local function pose(r,ms)
     local x,y=p.x-math.sin(p.yaw)*offset,p.y+math.cos(p.yaw)*offset
     local z=p.floor+(seat and (CFG.chairHeight+(B.raised and 0.06 or 0)) or CFG.bedHeight)
     local ok,err=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
-        "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,seat or r.hash==SLEEP_HASH,0,-1.0,false)
+        "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,r.hash==LEAN or r.hash==SLEEP_HASH,0,-1.0,false)
     log("POSE: "..p.key.." scenario="..r.hash.." x="..x.." y="..y.." yaw="..p.yaw.." z="..z.." result="..tostring(ok or err))
     return ok
 end
@@ -1325,7 +1353,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.14.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.15.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1590,10 +1618,22 @@ local function step(dt)
             log("RADIO: verification impossible "..tostring(err))
         end
         restTick(dt)
+        cameraTick(rest,dt)
         if guest then guestTick(dt) end
     end
 end
+local restoreCamp=false
+if vise.events and type(vise.events.on)=="function" then
+    pcall(vise.events.on,"leonida.camp.menu.v1",function(open)
+        if open==true and not rest and not pendingMenuAction then pendingMenuAction="standalone" end
+    end)
+    pcall(vise.events.on,"vise.mods.restore_all",function() restoreCamp=true end)
+end
 vise.on_tick(function(dt)
+    if restoreCamp then
+        restoreCamp=false
+        pcall(requestCleanup,"restauration VISE")
+    end
     local ok, err = pcall(step, dt)
     if not ok then
         if not warned then log("Erreur native : " .. tostring(err)); warned = true end
@@ -1603,6 +1643,7 @@ vise.on_tick(function(dt)
     end
 end)
 vise.on_unload(function(reason)
+    cameraStop(rest)
     closeWheel()
     if reason~="shutdown" then
         pcall(closeContext,"unload")
@@ -1629,5 +1670,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.14.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.15.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

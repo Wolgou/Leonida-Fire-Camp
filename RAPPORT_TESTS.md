@@ -196,3 +196,9 @@ Compilation Luau réussie, validation stricte VISE sur 167 noms sans erreur ni a
 Compilation Luau réussie. Validation stricte VISE de 174 noms de natives sans erreur ni avertissement. 73/73 tests simulés puis 93/93 avec le pont de menu VISE, dont les tests communs. Vérifications de l’assise sur deux orientations, de la demande de collision, du retrait du préfixe radio, du tapis hors rayon du feu, du maintien de la pose pendant le choix de durée, du scénario de secours et de l’annulation sans saut horaire.
 
 Aucun essai dans GTA VI. Vérifier de profil le bassin et le dossier, la marche vers le tapis, le centrage des épaules et des pieds, les commandes manette et le fondu sur terrain plat puis en pente. Les mocks ne simulent ni le squelette, ni les collisions physiques, ni le rendu des objets.
+
+## v0.15.0
+
+Luau compilé, contrôle VISE strict de 174 noms sans erreur ni avertissement. 75/75 scénarios simulés, 95/95 en incluant le pont VISE. Le test du raccourci simule la demande du menu et la restauration globale. Essais de la caméra activée ou désactivée sur le tapis. Le test C++ simule la table VISE, les tailles des arguments, le refus pendant une autre caméra, le délai de sécurité, le nettoyage et la sélection dans Pause.
+
+Contrôleur du camp C++ 17/17, dont les commandes externes et les quatre durées. Régression ViceHook Lua 18/18. Compilation croisée des deux ASI Windows x64 et contrôle des exports, y compris le manifeste Kerosene. Ces tests ne chargent ni les DLL sous Windows, ni les menus du jeu. Vérifier dans le jeu le lancement, la coexistence des plugins, le retour caméra, le placement, le rendu du feu, le son et les tâches de création Kerosene.

@@ -82,14 +82,14 @@ public:
         case Phase::Asset:return "Camp : chargement";case Phase::Spawn:return "Camp : installation";case Phase::Active:return "Camp : allume";}
         return "";
     }
-    void tick(const Input& input,std::uint64_t now) {
+    void tick(const Input& input,std::uint64_t now,Action command=Action::None) {
         if(rest==Rest::FadeOut && input.has(Escape)){
             const auto elapsed=std::min<std::uint64_t>(500,now-restSince);
             rest=Rest::FadeIn;restSince=now>=500-elapsed?now-(500-elapsed):0;
             g.message("Repos annule.");
         }
         if(rest==Rest::None){
-            switch(handle(input)){
+            switch(command==Action::None?handle(input):command){
                 case Action::Create:begin(now);break;
                 case Action::Remove:cleanup();if(!objectCount)g.message("Camp nettoye.");break;
                 case Action::Sleep:beginRest(now);break;

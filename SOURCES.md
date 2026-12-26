@@ -110,3 +110,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 - [Catalogue VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour lying_ground_sleep_pillow (0xCFA764BC).
 - [Signature et paramètres](https://github.com/letilav0/VISE/blob/main/docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md) de TASK_START_SCENARIO_AT_POSITION, notamment angle en radians et indicateur tp.
 - [Audit du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) pour les limites de la récupération de fatigue. Aucun appel de script interne conjectural.
+
+## v0.15.0
+
+- [ABI VISE et événements](https://github.com/letilav0/VISE/blob/main/sdk/include/vise.h), [caméra de référence](https://github.com/letilav0/VISE/blob/main/scripts/examples/freecam.luau) et [signatures de caméra](https://github.com/letilav0/VISE/blob/main/docs/re-shards/hud-ui-camera-1.0.2.1.md).
+- [API des addons Kerosene](https://github.com/ACDevkit/Kerosene/blob/main/include/kerosene_addon.h), [installation et cycle de vie](https://github.com/ACDevkit/Kerosene/blob/main/docs/ADDONS.md), [exports ViceHook](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/main.h).

@@ -2,7 +2,14 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.14.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.14.0.zip)**
+## v0.15.0 • choose one edition
+
+[Installation en français](hybrid/INSTALLATION_FR.md) · [Build guide](hybrid/BUILD.md)
+
+- [VISE Hybrid ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_VISE_v0.15.0.zip) — full camp, optional native camera during mat poses, and a Pause shortcut on supported VISE hosts. The original safehouse menu and fatigue reset remain unavailable.
+- [Kerosene addon ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Kerosene_v0.15.0.zip) — separate Addons page with camp placement, timed rest and removal only. No Luau required.
+
+Source and tests are in this repository. Windows x64 builds, tested offline only. Older instructions below describe previous versions.
 
 ## v0.14.0 — separate sleeping area and chair alignment
 
@@ -55,6 +62,6 @@ Optional realistic mode requires fuel and ignition supplies for fires and a slee
 
 See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-90 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
+95 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 17 ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
 Previous archives: [v0.12.0](Leonida_Campfire_v0.12.0.zip) · [v0.11.0](Leonida_Campfire_v0.11.0.zip) · [v0.10.0](Leonida_Campfire_v0.10.0.zip) · [v0.9.0](Leonida_Campfire_v0.9.0.zip) · [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
