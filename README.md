@@ -2,13 +2,19 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.8.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.8.0.zip)**
+**[Download v0.9.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.9.0.zip)**
+
+## v0.9.0 — bedside prompts and shared breaks
+
+Buy the sleeping bag or full kit and place a fresh camp. Stand on the mat and select **Utiliser le couchage** to relax, use a lying phone scenario or sleep. GameUI supplies prompts. The mod uses a mat and folded blanket as a bedroll. The phone action plays an animation only. The safehouse sleep menu and fatigue reset are unavailable here.
+
+After inviting a guest, choose **Avec Jason** or **Avec Lucia** at the fire to sit, share a drink, chat through original text prompts or say goodbye. Guest and player remain separate actors. The temporary guest does not acquire story relationship state.
 
 ## v0.8.0 — Leonida Outdoor Supply
 
 Choose **GPS : magasin de camping** in the Leonida Campfire VISE menu. Approach the destination on foot within 12 m and select **Rayon camping**. Three store locations use native GameUI prompts. Purchases require confirmation and the VISE cash API. Equipment is shared across characters and saves in script storage. Back up your game and settings before testing.
 
-Optional realistic mode requires fuel and ignition supplies for fires and a sleeping bag for sleep. The bag is an inventory item only. Chairs, stoves and tents are decorative. The lantern adds light. Store coordinates, in-game payments and visual results still require testing. See the [French guide](README_FR.md) for prices, locations and recovery notes.
+Optional realistic mode requires fuel and ignition supplies for fires and a sleeping bag for sleep. The bag deploys bedding as of v0.9.0. Chairs, stoves and tents are decorative. The lantern adds light. Store coordinates, in-game payments and visual results still require testing. See the [French guide](README_FR.md) for prices, locations and recovery notes.
 
 ## v0.7.0 — guest outfits, sleep timing and camping tent
 
@@ -32,6 +38,6 @@ Optional realistic mode requires fuel and ignition supplies for fires and a slee
 
 See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-65 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
+72 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
-Previous archives: [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

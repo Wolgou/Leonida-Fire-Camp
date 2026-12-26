@@ -1,4 +1,4 @@
--- Leonida Campfire 0.8.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.9.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -15,6 +15,10 @@ local camp = nil
 local rest = nil
 local nearCamp=false
 local guest=nil
+local nearBed=false
+local LOUNGE=0xC244946D -- lying_ground_onback
+local PHONE=0x9074D356 -- lying_ground_onback_cellphone
+local DRINK=0xCC094284 -- sit_ground_drink
 local SLEEP_HASH=0xCCB80502 -- lying_ground_facedown_sleep, VISE scenario catalogue
 local SIT_HASH=0x74A70E3A -- sit_ground
 -- Actual 64-bit model keys, not protagonist PERSCHAR identities.
@@ -623,6 +627,23 @@ local function begin()
             else log("SHOP: modele absent "..k) end
         end
     end
+    if owns("bag") then
+        -- A bedroll assembled from existing props. No native safehouse object.
+        for _,piece in ipairs({{"bed","mint_yogamat_unrolled_01a",-1.45,-1.35},
+            {"blanket","prop_am_blanket_fold_01a",-1.45,-2.20}}) do
+            local model=vise.mm3_64(piece[2])
+            if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
+                if piece[1]=="bed" then
+                    model=vise.mm3_64("prop_am_mat_bamboo_01a")
+                    if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
+                        log("BED: tapis absent, repos au feu conserve."); break
+                    end
+                else break end
+            end
+            local a,b,c=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,piece[3],CFG.distance+piece[4],0)
+            table.insert(camp.props,{x=a,y=b,z=c,key=piece[1],model=model})
+        end
+    end
     log("Recherche d'un sol stable...")
 end
 local function canInteract()
@@ -649,11 +670,23 @@ stopRest=function()
     local r=rest
     rest=nil
     if not r or not r.actor or not vise.native.available() then return end
+    local g=r.shared
+    if g and g==guest and g.drinking then
+        g.drinking=false
+        pcall(function()
+            if g.dismiss or not canInteract() or not exists(g.handle) or protectedActor(g.handle)
+                or unsuitable(g.handle) or not scenarioIs(g.handle,DRINK) then return end
+            local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",g.handle)
+            if type(actual)~="string" or actual:upper()~=g.model:upper() then return end
+            vise.native.call("TASK::CLEAR_PED_TASKS","h,b->",g.handle,false)
+            vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",g.handle,SIT_HASH,120000,true,0,-1.0,false)
+        end)
+    end
     -- Clear only our exact scenario, and never during a cutscene or on another player.
     pcall(function()
         if player()==r.actor and not unsuitable(r.actor)
             and not vise.native.call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b")
-            and scenarioIs(r.actor,SLEEP_HASH) then
+            and scenarioIs(r.actor,r.hash or SLEEP_HASH) then
             vise.native.call("TASK::CLEAR_PED_TASKS","h,b->",r.actor,false)
         end
     end)
@@ -672,6 +705,36 @@ local function beginRest(hours)
     vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SLEEP_HASH,15000,true,0,-1.0,false)
     setOpen(false)
 end
+local function pauseAtCamp(mode)
+    if rest or not canInteract() then return end
+    local shared=mode=="together" or mode=="drink"
+    if not shared and not nearBed then return end
+    local h=player()
+    if not h or not vise.native.resolve("PED::IS_PED_USING_ANY_SCENARIO")
+        or not vise.native.resolve("TASK::TASK_START_SCENARIO_IN_PLACE_HASH")
+        or not vise.native.resolve("PED::IS_PED_USING_SCENARIO_HASH")
+        or not vise.native.resolve("TASK::CLEAR_PED_TASKS")
+        or vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then return end
+    local hash=mode=="phone" and PHONE or mode=="drink" and DRINK or shared and SIT_HASH or LOUNGE
+    if shared then
+        local g=guest
+        if not g or g.dismiss or not exists(g.handle) or protectedActor(g.handle) or unsuitable(g.handle) then return end
+        local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",g.handle)
+        if type(actual)~="string" or actual:upper()~=g.model:upper() then return end
+        local gx,gy,gz=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",g.handle,true)
+        if absDistance(gx,gy,gz,camp.x,camp.y,camp.z)>5 then return end
+        if mode=="drink" and scenarioIs(g.handle,SIT_HASH) then
+            vise.native.call("TASK::CLEAR_PED_TASKS","h,b->",g.handle,false)
+            vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",g.handle,DRINK,90000,true,0,-1.0,false)
+            g.drinking=true
+        end
+        g.elapsed=0
+        g.round=g.round==1 and 2 or 1
+    end
+    rest={phase="pause",actor=h,hash=hash,elapsed=0,shared=shared and guest or nil}
+    vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,hash,90000,true,0,-1.0,false)
+    log("CAMP: "..mode)
+end
 local function restTick(dt)
     if not rest then return end
     if rest.phase~="in" and pressed("ESCAPE") then
@@ -680,8 +743,14 @@ local function restTick(dt)
     local delta=math.min(math.max(dt,0),0.25)
     rest.elapsed=rest.elapsed+delta
     if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
-    if not canRest() then stopRest(); log("Repos annule : heure non modifiee."); return end
-    local playing=scenarioIs(rest.actor,SLEEP_HASH)
+    if not canInteract() or (rest.phase~="pause" and not canRest()) then stopRest(); log("Repos annule : heure non modifiee."); return end
+    local playing=scenarioIs(rest.actor,rest.hash or SLEEP_HASH)
+    if rest.phase=="pause" then
+        if playing then rest.started=true end
+        if (rest.shared and (guest~=rest.shared or guest.dismiss)) or rest.elapsed>=90
+            or (not playing and (rest.started or rest.elapsed>=4)) then stopRest() end
+        return
+    end
     if rest.phase=="anim" then
         if playing then
             if not rest.started then rest.started=true; log("SLEEP: scenario detecte, attente de 5 s avant fondu.")
@@ -738,7 +807,10 @@ local function invite(name)
     local x,y=camp.x+dx/length*2.0,camp.y+dy/length*2.0
     local z=ground(x,y,camp.z)
     if not z then log("INVITE_GROUND: sol non disponible."); return end
-    local req=vise.native.call("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",model,x,y,z+0.1,0.0)
+    -- Heading zero is north. Face the player across the fire.
+    local angle=math.atan2 and math.atan2(dx,-dy) or math.atan(dx,-dy)
+    local heading=math.deg(angle)%360
+    local req=vise.native.call("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",model,x,y,z+0.1,heading)
     log("INVITE_REQUEST: "..tostring(req))
     if not req or req==0 then log("INVITE_REFUSED: demande VISE refusee, verifier version/chargeur et vise.log."); return end
     guest={req=req,name=name,model=model,elapsed=0}
@@ -837,9 +909,27 @@ local function catalog(stage)
 end
 local function groupSpec(stage)
     if shop.site then return catalog(stage) end
-    if stage=="root" then
-        return {"Dormir",guest and "Renvoyer l'invite" or "Inviter", "Retirer le feu","Fermer"},
-            {"show:sleep",guest and "dismiss" or "show:invite","remove","close"}
+    if stage=="talk" and rest and rest.shared then
+        return {"On reste encore ?","Tu te souviens de nous ?","Un projet pour demain ?","Retour"},
+            {"show:stay","show:memory","show:day","show:cancel"},"Au coin du feu"
+    elseif rest and rest.shared and (stage=="stay" or stage=="memory" or stage=="day") then
+        local answers={
+            stay={"Oui. On a enfin du temps pour nous.","Encore un peu. Viens plus pres."},
+            memory={"Notre premiere viree ? Tu avais rate la sortie.","Tu avais promis une nuit tranquille. Enfin !"},
+            day={"La plage au lever du soleil. Toi et moi.","Demain, je conduis. Tu choisis la route."}
+        }
+        local who=rest.shared.name=="jason" and "Jason" or "Lucia"
+        return {"Continuer","Profiter du calme","Se relever"},{"show:talk","show:cancel","cancel_rest"},
+            who.." - "..answers[stage][rest.shared.round or 1]
+    elseif stage=="bed" then
+        return {"Se reposer","Consulter le telephone","Dormir","Retour"},{"pause:rest","pause:phone","show:sleep","close"},"Couchage"
+    elseif stage=="social" and guest then
+        local who=guest.name=="jason" and "Jason" or "Lucia"
+        return {"On se pose ?","Prendre un verre","Se dire au revoir","Retour"},
+            {"pause:together","pause:drink","dismiss","show:root"},"Avec "..who
+    elseif stage=="root" then
+        return {"Dormir",guest and (guest.name=="jason" and "Avec Jason" or "Avec Lucia") or "Inviter", "Retirer le feu","Fermer"},
+            {"show:sleep",guest and "show:social" or "show:invite","remove","close"}
     elseif stage=="sleep" then
         return {"1 heure","3 heures","6 ou 8 heures","Retour"},{"sleep:1","sleep:3","show:sleep_long","show:root"}
     elseif stage=="sleep_long" then
@@ -847,8 +937,13 @@ local function groupSpec(stage)
     elseif stage=="invite" then
         return {"Inviter Lucia","Inviter Jason","Fermer","Retour"},{"invite:lucia","invite:jason","close","show:root"}
     elseif stage=="cancel" then
+        if rest and rest.phase=="pause" then
+            if rest.shared then return {"Se relever","Discuter"},{"cancel_rest","show:talk"},"Un moment a deux" end
+            return {"Se relever"},{"cancel_rest"},"Au camp"
+        end
         return {"Annuler le repos"},{"cancel_rest"}
     end
+    if nearBed then return {"Utiliser le couchage","Interagir avec le feu"},{"show:bed","show:root"} end
     return {"Interagir avec le feu"},{"show:root"}
 end
 local function contextTick(dt,allowed)
@@ -871,11 +966,12 @@ local function contextTick(dt,allowed)
         if context.wait==0 then uiError(why) end
         return nil
     end
-    if rest and desired=="cancel" and context.stage~="cancel" then
+    local chatting=context.stage=="talk" or context.stage=="stay" or context.stage=="memory" or context.stage=="day"
+    if rest and desired=="cancel" and context.stage~="cancel" and not (chatting and rest.shared) then
         closeContext("repos")
         context.stage="cancel"
         context.wait=math.max(context.wait,0.4)
-    elseif not rest and context.stage=="cancel" then
+    elseif not rest and (context.stage=="cancel" or chatting) then
         closeContext("repos termine")
         context.wait=math.max(context.wait,0.4)
     end
@@ -921,7 +1017,7 @@ local function diagnostics()
     if vise.gameui and type(vise.gameui.status)=="function" then
         local ok,v=pcall(vise.gameui.status); if ok then status=tostring(v) end
     end
-    log("DIAG: v0.8.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.9.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -932,6 +1028,15 @@ local function diagnostics()
         local ok,ped=pcall(vise.native.call,"STREAMING::IS_MODEL_A_PED","u64->b",m.key)
         log("DIAG: "..name.." "..m.name.." "..m.key.." ped="..tostring(ok and ped))
     end
+end
+-- Bedding is always queued last. A rejected request must not cost the whole camp.
+local function optionalBedding(c)
+    local p=c.props[c.index-2]
+    if not p or (p.key~="bed" and p.key~="blanket") then return false end
+    if p.key=="bed" then c.bed=nil end
+    c.phase,c.elapsed="ignite",0
+    log("BED: creation refusee "..p.key..", feu conserve.")
+    return true
 end
 local function step(dt)
     noticeTime=math.max(0,noticeTime-dt)
@@ -945,6 +1050,14 @@ local function step(dt)
     pendingMenuAction=nil
     if not vise.native.available() then nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
     nearCamp=canInteract()
+    local bedside=false
+    if nearCamp and camp.bed then
+        local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",camp.owner,true)
+        local b=camp.bed
+        bedside=absDistance(x,y,z,b.x,b.y,b.floor)<=0.85
+    end
+    if nearBed~=bedside and not rest then closeContext("couchage") end
+    nearBed=bedside
     if not action and not rest then
         if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
         else
@@ -959,6 +1072,11 @@ local function step(dt)
     if site~=shop.site or actor~=shop.actor then
         closeContext("changement de magasin")
         shop.site,shop.actor=site,actor
+    end
+    local companion=guest and guest.handle
+    if context.companion~=companion then
+        context.companion=companion
+        closeContext("invite")
     end
     if action then closeContext("menu externe") else action=contextTick(dt,nearCamp or site~=nil) end
     if action=="gps" then waypoint()
@@ -979,6 +1097,7 @@ local function step(dt)
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
     elseif action=="dismiss" and guest then guest.dismiss=true
+    elseif action and action:match("^pause:") then pauseAtCamp(action:sub(7))
     elseif action=="invite:lucia" then invite("lucia")
     elseif action=="invite:jason" then invite("jason")
     elseif action and not rest then
@@ -1010,7 +1129,8 @@ local function step(dt)
                 else prop.floor=tz end
             end
             for _,prop in ipairs(c.props) do
-                table.insert(c.models,prop.model)
+                if prop.key~="blanket" or c.bed then table.insert(c.models,prop.model) end
+                if prop.key=="bed" then c.bed=prop end
                 if prop.key=="lamp" then c.lamp=prop end
             end
             c.z,c.lz = gz,lz
@@ -1029,7 +1149,10 @@ local function step(dt)
             if c.index>=3 then local prop=c.props[c.index-2]; x,y,z=prop.x,prop.y,prop.floor end
             local req = vise.native.call("VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32",
                 c.models[c.index], x,y,z+0.15,false)
-            if not req or req == 0 then requestCleanup("creation refusee"); return end
+            if not req or req == 0 then
+                if not optionalBedding(c) then requestCleanup("creation refusee") end
+                return
+            end
             c.req,c.elapsed = req,0
         else
             local done, success = poll(c)
@@ -1037,12 +1160,19 @@ local function step(dt)
                 if c.elapsed > CFG.spawnTimeout then requestCleanup("creation trop lente") end
                 return
             end
-            if not success then requestCleanup("creation echouee"); return end
+            if not success then
+                if not optionalBedding(c) then requestCleanup("creation echouee") end
+                return
+            end
             local ent = c.entities[#c.entities]
             if not exists(ent) then requestCleanup("objet disparu"); return end
             vise.native.call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ent,true,true)
             if not vise.native.call("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY", "h,b->b", ent,false)
                 or vise.native.call("ENTITY::IS_ENTITY_IN_WATER", "h->b", ent) then
+                if optionalBedding(c) then
+                    deleteOwned(ent)
+                    if not exists(ent) then table.remove(c.entities); return end
+                end
                 requestCleanup("placement refuse ou dans l'eau"); return
             end
             vise.native.call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ent,true)
@@ -1112,5 +1242,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.8.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.9.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

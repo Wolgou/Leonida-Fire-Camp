@@ -84,3 +84,9 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 - [Catalogue des POI VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/world_poi_catalog.hpp) pour les trois points de chasse et pêche. Rayon de 12 m et prix choisis pour le mod.
 - [Cookbook Money](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#money) pour VISE::_ADD_CASH u32,i64->i64, portefeuille 0x96F2DE61, lecture par delta nul, débit négatif. [Helper GPS](https://github.com/letilav0/VISE/blob/main/scripts/lib/vise_helpers.luau) pour HUD::_SET_NEW_WAYPOINT_AT_COORD avec trois f32 séparés et flags 0.
 - [SDK stockage](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) et [modèles ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_chair_camping_01a, prop_am_lantern_01a, prop_am_camping_stove_01a et prop_am_camping_tent_l_01b.
+
+## v0.9.0
+
+- [Scénarios VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour lying_ground_onback (0xC244946D), lying_ground_onback_cellphone (0x9074D356), sit_ground_drink (0xCC094284), sit_ground et lying_ground_facedown_sleep.
+- [Audit VISE du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) et [API téléphone](https://github.com/letilav0/VISE/blob/main/docs/ui/phone.md). Aucune méthode de récupération de fatigue vérifiée dans cet audit. Aucun appel interne expérimental ajouté.
+- [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour mint_yogamat_unrolled_01a, prop_am_mat_bamboo_01a et prop_am_blanket_fold_01a. La composition de ces objets est une approximation visuelle.

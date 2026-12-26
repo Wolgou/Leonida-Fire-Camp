@@ -1,7 +1,7 @@
-# Leonida Campfire v0.8.0 — prototype expérimental
+# Leonida Campfire v0.9.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.8.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.9.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -12,6 +12,25 @@ L’archive comprend l’édition VISE v0.8.0, l’ASI x64 et son code source v0
 * F8 : éteint l'effet, supprime uniquement les objets créés par ce mod et libère la demande de dictionnaire PTFX. Un seul camp à la fois.
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
+
+## Couchage et moments à deux en v0.9.0
+
+Remplacer le script VISE en conservant ses données. Acheter le sac de couchage à 35 $ ou le kit complet. Si tu as déjà le sac, inutile de le racheter. Ranger le camp avec F8 puis le reposer avec F7. Le couchage se déploie à gauche entre toi et le feu, dans les deux modes. Il se range avec le camp.
+
+Se placer au centre du tapis, à 85 cm ou moins de son point de placement, puis choisir **Utiliser le couchage** à la manette. Les actions démarrent sur place. Ajuster sa position et son orientation avant de les lancer.
+
+- **Se reposer** demande une pose allongée sur le dos.
+- **Consulter le telephone** lance le scénario de téléphone en position allongée. Le défilement dépend de l’animation. Aucun fil interactif ne s’ouvre.
+- **Dormir** conserve les durées 1, 3, 6 et 8 h et le délai avant changement d’heure.
+- **Se relever** ou Échap termine la pause. La pause et le téléphone durent au maximum 90 s sans saut d’heure. Le temps normal du jeu continue.
+
+Le menu est créé avec GameUI. Le jeu gère les contrôles et les scénarios. Le menu du lit des résidences et la restauration de la fatigue ne sont pas intégrés. Le sac est représenté par un tapis déroulé ou une natte de secours et une couverture pliée selon les modèles disponibles. L’alignement reste à tester sur le terrain. En cas de modèle absent ou de création du couchage refusée, le sommeil reste accessible depuis le feu.
+
+### Avec ton partenaire
+
+Après une invitation, ouvrir **Interagir avec le feu → Avec Jason** ou **Avec Lucia**. L’invité temporaire est orienté vers ta position lors de la création. Se tourner vers lui et choisir **On se pose ?** pour s’asseoir ou **Prendre un verre** pour partager la pause. Si l’invité est toujours dans son scénario assis, le mod lui demande également de boire. Le moteur peut refuser la transition.
+
+Choisir **Discuter** pendant la pause pour lire de courts échanges écrits. Les réponses alternent entre les pauses. **Profiter du calme** ramène à la pause et **Se relever** y met fin. **Se dire au revoir** retire le PNJ temporaire. Ces échanges sans voix sont propres au mod. Les interactions ambiantes du jeu peuvent encore traiter le PNJ en inconnu. Le mod ne modifie ni les données de couple ni les acteurs de l’histoire.
 
 ## Leonida Outdoor Supply
 
@@ -34,7 +53,7 @@ Le mod ajoute une interaction GameUI autour de ces points. Aucun vendeur ou cata
 | Bois | 8 $ | Un feu en mode réaliste |
 | 10 allumettes | 3 $ | Une par feu sans briquet en mode réaliste |
 | Briquet | 12 $ | Réutilisable, prioritaire sur les allumettes |
-| Sac de couchage | 35 $ | Permet le sommeil en mode réaliste, sans modèle 3D |
+| Sac de couchage | 35 $ | Déploie le couchage et permet le sommeil en mode réaliste |
 | Chaise | 25 $ | Décor, sans animation assise |
 | Lanterne | 40 $ | Objet avec lumière supplémentaire |
 | Réchaud | 55 $ | Décor, sans cuisine |
@@ -65,7 +84,7 @@ L’ancienne option de tente gratuite reste disponible en mode libre. Prévoir u
 1. Installer un feu avec F7 ou le sous-menu VISE, puis fermer ce dernier.
 2. S'approcher à 3 m ou moins, à pied, au sec, hors cinématique et hors mission lorsque VISE le signale.
 3. Le prompt natif **Interagir avec le feu** s'affiche au niveau du joueur. Appuyer sur la touche indiquée directement par le jeu, selon le périphérique et ses réglages. Il ne faut plus utiliser LB + flèche bas / L1 + flèche bas.
-4. Choisir **Dormir**, **Inviter** (Lucia/Jason), **Renvoyer l'invite** si présent, **Retirer le feu** ou **Fermer**. Dormir propose 1 h, 3 h, ou un sous-menu 6 h / 8 h.
+4. Choisir **Dormir**, **Inviter** (Lucia/Jason), **Avec Jason** ou **Avec Lucia** si présent, **Retirer le feu** ou **Fermer**. Dormir propose 1 h, 3 h, ou un sous-menu 6 h / 8 h.
 
 L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le moteur gère les contrôles contextuels et leurs glyphes sans lecture manette propre au mod. Aucun overlay VISE nécessaire pour ces prompts, contrairement au HUD indépendant F9 et au fondu du repos. Les prompts ne sont pas attachés à l'objet du feu : leur disponibilité est contrôlée par la distance. Ils sont fermés quand le contexte est perdu, le camp retiré ou le script normalement déchargé. La fermeture est réessayée en cas d'erreur transitoire.
 
@@ -89,14 +108,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.8.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.9.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.8.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.9.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

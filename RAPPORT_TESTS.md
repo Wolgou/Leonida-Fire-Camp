@@ -168,3 +168,9 @@ Les appels natifs sont simulés. Le moteur peut signaler un scénario actif avan
 Compilation Luau réussie. Validation stricte VISE sur 115 noms, zéro erreur ou avertissement. 46/46 simulations Lua incluses dans 65/65 simulations Luau avec menu_bridge. Les ajouts vérifient les trois zones, le GPS, la fermeture hors zone et en mission, l’annulation, le paiement exact, les fonds insuffisants, les API ou modèles absents, le remboursement simulé, le blocage d’un paiement incertain, la persistance, les doublons, le kit, le rangement, la consommation après allumage et les restrictions de sommeil.
 
 Le portefeuille, le stockage, les coordonnées du joueur et le moteur sont simulés. Aucun paiement réel en jeu, aucun test de collision, d’accès à un commerce ou de rendu dans GTA VI. Les deux autres éditions sont inchangées.
+
+## v0.9.0
+
+Compilation Luau réussie. Validation stricte VISE sur 132 noms sans erreur ni avertissement. 53/53 tests Lua inclus dans 72/72 tests Luau avec menu_bridge. Les simulations couvrent les deux poses sans avance forcée de l’heure, le sommeil minuté, la perte de proximité, la cinématique, le refus du tapis, le rangement pendant la pause, l’orientation de l’invité et les deux parcours de discussion.
+
+Aucun test dans GTA VI. Les poses, le téléphone visible, les textes de groupe, les transitions, la géométrie des accessoires et les interactions ambiantes restent à vérifier sur la build installée.
