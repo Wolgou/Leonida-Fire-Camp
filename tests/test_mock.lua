@@ -10,8 +10,14 @@ local function scenario(options)
     local function define(n, sig, f) natives[n]={sig,f} end
     local function yes() return true end
     local function no() return false end
+    m.clock=22; m.advances=0
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
+    define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
+        assert(minutes==0 and seconds==0); m.advances=m.advances+1; m.clock=(m.clock+hours)%24
+    end)
+    define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
+    define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
     define("ENTITY::DOES_ENTITY_EXIST","h->b",function(e) return e==h(1) or m.objects[e]~=nil end)
     define("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",function() return options.vehicle or false end)
     define("PED::IS_PED_DEAD_OR_DYING","h,b->b",no)
@@ -69,7 +75,20 @@ local function scenario(options)
                 m.calls[#m.calls+1]=n; return d[2](...)
             end}
     }
+    if options.viseMenu then
+        m.command=options.previousCommand
+        env.vise.menu={
+            sync=function(json) m.published=json; m.syncs=(m.syncs or 0)+1; return not options.syncFail end,
+            poll_cmd=function() return m.command end
+        }
+        env.require=function(name) assert(name=="menu_bridge"); return assert(realMenuBridge)(env) end
+    end
     assert(loadfile(source,"t",env))()
+    function m:click(id,kind,value,seq,session,page)
+        self.seq=(seq or ((self.seq or 0)+1))
+        self.command=string.format('{"session":"%s","seq":%d,"menu_id":"%s","item_id":"%s","type":"%s","value":%s}',session or "s1",self.seq,page or "leonida_campfire",id,kind or "action",value and "true" or "false")
+        self:run(1)
+    end
     function m:run(n,k)
         for i=1,n do self.key=(i==1 and k or nil); self.tick(0.25); self.draws={}; if self.hud then self.hud() end; self.ticks=self.ticks+1 end
         self.key=nil
@@ -140,6 +159,58 @@ end
 tests["invalid saved bindings repaired"]=function()
     local m=scenario({saved={bindings={createKey="F9",removeKey="F9",menuKey="UNKNOWN"}}})
     m:run(30,"F9"); assert(m.fx); m:run(1,"PAGEUP"); assert(has(m,"LEONIDA CAMPFIRE")); m:run(1,"ESCAPE"); m:run(5,"F8"); m:empty()
+end
+tests["standalone sleep"]=function()
+    local m=scenario(); m:run(30,"F7"); m.py=1
+    m:run(1,"F9"); selectRow(m,7); m:run(6)
+    assert(m.advances==1 and m.clock==4 and m.fx)
+end
+if realMenuBridge then
+    tests["VISE menu register and actions"]=function()
+        local m=scenario({viseMenu=true})
+        assert(m.published:find('"id":"leonida_campfire"',1,true) and m.published:find('"id":"sleep_8"',1,true))
+        m:click("create"); m:run(30); assert(m.fx)
+        m:click("remove"); m:run(5); m:empty()
+    end
+    tests["VISE sleep all durations and duplicate polling"]=function()
+        for _,h in ipairs({1,3,6,8}) do
+            local m=scenario({viseMenu=true}); m:click("create"); m:run(30); m.py=1
+            m:click("sleep_"..h); m:run(10)
+            assert(m.advances==1 and m.clock==(22+h)%24 and m.fx)
+            m:click("sleep_"..h,"action",false,m.seq); m:run(10); assert(m.advances==1)
+        end
+    end
+    tests["VISE sleep restrictions and cancel"]=function()
+        local m=scenario({viseMenu=true}); m:click("sleep_6"); m:run(6); assert(m.advances==0)
+        m:click("create"); m:run(30); m.py=10
+        m:click("sleep_6"); m:run(6); assert(m.advances==0)
+        m.py=1; m.cutscene=true; m:click("sleep_6"); m:run(6); assert(m.advances==0)
+        m.cutscene=false; m:click("sleep_6"); m:run(1,"ESCAPE"); m:run(6); assert(m.advances==0)
+        m:click("sleep_6"); m.cutscene=true; m:run(6); assert(m.advances==0)
+    end
+    tests["VISE toggles persistence and reset"]=function()
+        local m=scenario({viseMenu=true}); m:click("hotkeys","toggle",false)
+        m:run(30,"F7"); assert(m.next==0 and m.saved.bindings.hotkeys==false)
+        local n=scenario({viseMenu=true,saved=m.saved}); n:run(30,"F7"); assert(n.next==0)
+        n:click("create"); n:run(30); assert(n.fx)
+        n:click("remove"); n:run(5); n:empty()
+        n:click("reset"); n:run(30,"F7"); assert(n.fx and n.saved.bindings.hotkeys)
+    end
+    tests["VISE ignores stale and foreign command"]=function()
+        local raw='{"session":"s1","seq":99,"menu_id":"leonida_campfire","item_id":"create","type":"action","value":false}'
+        local m=scenario({viseMenu=true,previousCommand=raw}); m:run(30); assert(m.next==0)
+        m:click("create","action",false,100,"s1","other_mod"); m:run(30); assert(m.next==0)
+        m:click("create","action",false,1,"s2"); m:run(30); assert(m.fx)
+    end
+    tests["VISE sync failure falls back"]=function()
+        local m=scenario({viseMenu=true,syncFail=true,saved={bindings={hotkeys=false}}})
+        m:run(30,"F7"); assert(m.fx)
+    end
+    tests["VISE menu works without HUD"]=function()
+        local m=scenario({viseMenu=true,noHud=true})
+        m:click("create"); m:run(30); m.py=1; m:click("sleep_3"); m:run(10)
+        assert(m.advances==1 and m.fx); m:click("remove"); m:run(5); m:empty()
+    end
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end

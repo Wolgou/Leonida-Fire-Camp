@@ -135,3 +135,10 @@ PASS 18/18
 - Scénarios : création/retrait, absence du camp, 6 h et minuit, quatre durées, distance, véhicule/eau, restrictions d'horloge/cinématique, annulation, nouvelle vérification avant changement d'heure, mort pendant repos, déchargement, échec partiel de création, réessai de suppression refusée, capture/conflits/persistance/secours, build incompatible et échec d'avance de l'heure.
 - Régression Lua/Luau : 23/23 VISE, 18/18 ViceHook Lua (inchangés v0.3.0).
 - Aucun lancement du plugin sous Windows, ni chargement GTA VI / Kerosene. Les tests simulent les natives, pas le moteur. Le rendu du feu, le fondu, l'heure, la compatibilité effective et les interactions avec d'autres plugins restent à vérifier en jeu.
+
+## v0.5.0 — menu VISE et sommeil Luau
+- Compilation Luau 0.751 réussie ; validateur strict VISE : 43 noms, 0 erreur, 0 avertissement.
+- 24/24 scénarios Lua simulés sans extension ; 31/31 sous Luau avec le véritable menu_bridge.luau de VISE main (module officiel chargé dans un faux hôte). Les 24 précédents sont inclus, pas cumulés.
+- Tests supplémentaires : accès au sommeil depuis le HUD, inscription du vrai sous-menu, création/retrait via commandes, quatre durées, déduplication, restrictions et annulation, stockage des raccourcis, réinitialisation, commandes anciennes/étrangères, échec de synchronisation et repli HUD, fonctionnement sans HUD.
+- Reproduction : python tests/test_vise_menu.py /chemin/luau /chemin/VISE/scripts/lib/menu_bridge.luau.
+- Les autres éditions ne sont pas modifiées. Aucun test in-game : transport de commandes, affichage, comportement de l'heure et spawn effectif restent à valider sur VISE/Bogdy.

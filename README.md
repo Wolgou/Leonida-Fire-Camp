@@ -2,17 +2,17 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.4.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.4.0.zip)**
+**[Download v0.5.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.5.0.zip)**
 
-## v0.4.0 — native ASI and sleep
-- New standalone Windows x64 ASI targeting ViceHook and designed to coexist with Kerosene. No Lua runtime needed.
-- Place a campfire and logs on the ground, with particle effects and flickering light.
-- Sleep near an active camp: select 1, 3, 6 or 8 in-game hours, fade to black, advance game time. No character animation or automatic saving.
-- F9 standalone menu; F7 create, F8 remove. All three customizable with 74 key choices. Ctrl+Shift+F9 recovery shortcut.
-- Automatic owned-entity cleanup.
+## v0.5.0 — VISE menu integration
+- VISE > Extensions & Custom Menus > Leonida Campfire.
+- Place/remove camp, sleep for 1, 3, 6 or 8 in-game hours, toggle keyboard shortcuts, configure bindings via the independent HUD menu.
+- Uses the official VISE menu_bridge module; fallback to standalone HUD and shortcuts.
+- Requires a VISE runtime exposing tracked creation extensions. Menu visibility alone does not establish spawn compatibility. VISE 0.9.1 and 0.9.10 documentation does not expose them; the script refuses unsafe untracked creation.
+- Native ASI for ViceHook/Kerosene (v0.4.0) is unchanged. ViceHook Lua v0.3.0 remains available without sleep. Install ONE edition only.
 
-For Kerosene, install only native/bin/LeonidaCampfire.asi following the [ASI installation guide](native/README.md). Do not combine editions. The older VISE Luau and ViceHook Lua editions (v0.3.0) remain included without sleep. See the [French guide](README_FR.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
+See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-57 simulated scenarios passed (16 ASI controller + 41 legacy scripts). Windows x64 binary compiled; **not tested in GTA VI or with Kerosene**. Rendering and game integration remain experimental. Offline story mode only.
+65 simulated scenarios across editions (31 VISE including official menu bridge, 18 ViceHook Lua, 16 ASI controller). Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
-Previous archives: [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

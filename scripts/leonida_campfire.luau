@@ -1,4 +1,4 @@
--- Leonida Campfire 0.3.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.5.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -12,6 +12,10 @@ local CFG = {
 }
 
 local camp = nil
+local rest = nil
+local sleepHours = {1,3,6,8}
+local sleepIndex = 3
+local pendingMenuAction = nil
 local warned = false
 local function log(msg) vise.log("[Campfire] " .. msg) end
 local pressed=vise.input.just_pressed
@@ -53,13 +57,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -88,6 +92,7 @@ local function menuInput()
         return nil
     end
     if not menu.open then
+        if not B.hotkeys then return nil end
         if pressed(B.menuKey) then setOpen(true)
         elseif pressed(B.removeKey) then return "remove"
         elseif pressed(B.createKey) then return "create" end
@@ -101,14 +106,17 @@ local function menuInput()
         return nil
     end
     if pressed(B.menuKey) or pressed("ESCAPE") then setOpen(false); return nil end
-    if pressed("UP") then menu.row=(menu.row+5)%7+1
-    elseif pressed("DOWN") then menu.row=menu.row%7+1
+    if pressed("UP") then menu.row=(menu.row+6)%8+1
+    elseif pressed("DOWN") then menu.row=menu.row%8+1
+    elseif menu.row==7 and pressed("LEFT") then sleepIndex=(sleepIndex+2)%4+1
+    elseif menu.row==7 and pressed("RIGHT") then sleepIndex=sleepIndex%4+1
     elseif pressed("ENTER") then
         if menu.row==1 then setOpen(false); return "create"
         elseif menu.row==2 then setOpen(false); return "remove"
         elseif fields[menu.row] then menu.capture=fields[menu.row]; menu.message=""
         elseif menu.row==6 then B=readBindings(nil); commitBindings()
-        elseif menu.row==7 then setOpen(false) end
+        elseif menu.row==7 then setOpen(false); return "sleep:"..sleepHours[sleepIndex]
+        elseif menu.row==8 then setOpen(false) end
     end
     return nil
 end
@@ -120,6 +128,7 @@ local function menuRows()
         "Installer (raccourci)    ["..B.createKey.."]",
         "Retirer (raccourci)    ["..B.removeKey.."]",
         "Reinitialiser les touches",
+        "Dormir "..sleepHours[sleepIndex].." h  < >",
         "Fermer le menu",
     }
 end
@@ -129,14 +138,21 @@ local function menuHint()
 end
 -- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
 local function hud()
-    if not menu.open then return end
+    if not menu.open and not rest then return end
     local w,h=vise.ui.viewport_size()
     if not w or not h or w<1 or h<1 then return end
+    if rest then
+        local alpha=math.min(1,rest.elapsed/0.5)
+        if rest.phase=="in" then alpha=1-alpha end
+        vise.ui.draw_rect(0,0,w,h,0,0,0,alpha)
+        if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1) end
+        return
+    end
     local width=math.min(560,w*0.92)
     local height=math.min(430,h*0.9)
     local x,y=(w-width)/2,(h-height)/2
     local pad=math.min(18,width*0.035)
-    local rowH=(height-110)/7
+    local rowH=(height-110)/8
     if rowH<16 then return end
     local function rect(a,b,c,d,r,g,bl,alpha) vise.ui.draw_rect(a,b,c,d,r,g,bl,alpha) end
     local function text(a,b,s,r,g,bl) vise.ui.draw_text(a,b,s,r,g,bl,1) end
@@ -154,6 +170,52 @@ local function hud()
 end
 local menuSupported=vise.ui and vise.ui.on_hud and vise.ui.viewport_size and vise.ui.draw_rect and vise.ui.draw_text
 if menuSupported then vise.ui.on_hud(hud) end
+-- Official VISE menu extension. No direct file writes, no external dependency
+-- other than the menu_bridge module already shipped with VISE.
+local bridge, page
+local syncElapsed=0
+local function initNativeMenu()
+    if not vise.menu or not vise.menu.sync or not vise.menu.poll_cmd then return false end
+    local helper=require("menu_bridge")
+    bridge=helper.new()
+    page=bridge:add_menu("leonida_campfire", "Leonida Campfire", "Feu de camp et repos en mode histoire.")
+    local function action(id,label,description,command)
+        page:add_action(id,label,description,function() pendingMenuAction=command end)
+    end
+    action("create","Installer le feu","Creer le foyer et les buches devant le joueur.","create")
+    action("remove","Retirer le feu","Supprimer uniquement le camp de ce mod.","remove")
+    for _,hours in ipairs(sleepHours) do
+        action("sleep_"..hours,"Dormir "..hours.." h","A moins de 3 m du camp actif, a pied et au sec.","sleep:"..hours)
+    end
+    page:add_toggle("hotkeys","Raccourcis clavier","Desactiver pour eviter les conflits. Ctrl+Maj+F9 reste disponible.",B.hotkeys,function(on)
+        B.hotkeys=on
+        commitBindings()
+        if not on then setOpen(false) end
+    end)
+    action("standalone","Configurer les touches / menu independant","Fermer VISE ensuite pour voir le menu HUD.","standalone")
+    action("reset","Reinitialiser les touches","Remettre F9/F7/F8 et activer les raccourcis.","reset")
+    return bridge:sync(true)
+end
+local function nativeMenuTick(dt)
+    if not bridge or not page then return end
+    bridge:poll()
+    page:set_toggle("hotkeys",B.hotkeys)
+    page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
+    syncElapsed=syncElapsed+math.min(math.max(dt,0),1)
+    if bridge:is_dirty() and syncElapsed>=0.25 then
+        syncElapsed=0
+        bridge:sync(false)
+    end
+end
+local nativeMenuOk,nativeMenuResult=pcall(initNativeMenu)
+if nativeMenuOk and nativeMenuResult then
+    log("Menu VISE enregistre : Extensions & Custom Menus > Leonida Campfire")
+else
+    bridge,page=nil,nil
+    -- Avoid locking the user out when the VISE extension is absent.
+    B.hotkeys=true
+    log("Menu VISE indisponible : menu independant et raccourcis actifs.")
+end
 local function valid(h) return h ~= nil and vise.native.handle_valid(h) end
 local function exists(h)
     return valid(h) and vise.native.call("ENTITY::DOES_ENTITY_EXIST", "h->b", h)
@@ -198,6 +260,7 @@ local function stopVisual(c)
     end
 end
 local function requestCleanup(reason)
+    rest=nil
     if not camp then return end
     if camp.phase ~= "cleanup" then
         camp.phase = "cleanup"
@@ -255,16 +318,68 @@ local function begin()
         models={pit,logs}, entities={}, index=1, asset=vise.joaat(CFG.asset), owner=h}
     log("Recherche d'un sol stable...")
 end
-local function step(dt)
-    local action
-    if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
-    else
-        if menu.open then setOpen(false) end
-        if pressed(B.removeKey) then action="remove" elseif pressed(B.createKey) then action="create" end
+local function canRest()
+    if not camp or camp.phase~="active" then return false end
+    if not vise.native.resolve("CLOCK::ADD_TO_CLOCK_TIME")
+        or not vise.native.resolve("CAMERA::IS_SCREEN_FADED_IN")
+        or not vise.native.resolve("ANIMSCENE::_IS_CUTSCENE_PLAYING") then return false end
+    local h=player()
+    if not h or h~=camp.owner or unsuitable(h) then return false end
+    local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+    return absDistance(x,y,z,camp.x,camp.y,camp.z)<=3
+        and vise.native.call("CAMERA::IS_SCREEN_FADED_IN","->b")
+        and not vise.native.call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b")
+end
+local function beginRest(hours)
+    if rest then return end
+    if not canRest() then log("Repos refuse : camp actif a moins de 3 m, a pied, hors cinematique et natives compatibles."); return end
+    rest={phase="out",elapsed=0,hours=hours}
+    setOpen(false)
+end
+local function restTick(dt)
+    if not rest then return end
+    if rest.phase=="out" and pressed("ESCAPE") then
+        rest.phase="in"; rest.elapsed=0.5-math.min(0.5,rest.elapsed); log("Repos annule.")
+        return
     end
-    if not vise.native.available() then return end
-    if action=="remove" then requestCleanup(B.removeKey)
-    elseif action=="create" and not camp then begin() end
+    rest.elapsed=rest.elapsed+math.min(math.max(dt,0),0.25)
+    if rest.elapsed<0.5 then return end
+    if rest.phase=="out" then
+        if canRest() then
+            vise.native.call("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",rest.hours,0,0)
+            log("Repos termine : "..rest.hours.." h.")
+        else log("Repos annule : heure non modifiee.") end
+        rest.phase,rest.elapsed="in",0
+    else rest=nil end
+end
+local function step(dt)
+    local ok,err=pcall(nativeMenuTick,dt)
+    if not ok then
+        bridge,page=nil,nil
+        B.hotkeys=true
+        log("Menu VISE indisponible : "..tostring(err))
+    end
+    local action=pendingMenuAction
+    pendingMenuAction=nil
+    if not action and not rest then
+        if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
+        else
+            if menu.open then setOpen(false) end
+            if B.hotkeys then
+                if pressed(B.removeKey) then action="remove" elseif pressed(B.createKey) then action="create" end
+            end
+        end
+    end
+    if action=="standalone" then
+        if menuSupported then setOpen(true) else log("HUD indisponible.") end
+    elseif action=="reset" then B=readBindings(nil); commitBindings() end
+    if not vise.native.available() then rest=nil; return end
+    if action=="remove" then requestCleanup("retrait")
+    elseif action=="create" and not camp then begin()
+    elseif action and not rest then
+        local hours=tonumber(action:match("^sleep:(%d+)$"))
+        if hours==1 or hours==3 or hours==6 or hours==8 then beginRest(hours) end
+    end
     local c = camp
     if not c then return end
     if c.phase == "cleanup" then clean(c); return end
@@ -333,6 +448,7 @@ local function step(dt)
         local flicker = 0.9 + 0.08*math.sin(c.elapsed*13) + 0.04*math.sin(c.elapsed*29)
         vise.native.call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->",
             c.x,c.y,c.z+CFG.effectHeight,255,124,49,CFG.lightRange,CFG.lightIntensity*flicker)
+        restTick(dt)
     end
 end
 vise.on_tick(function(dt)
@@ -359,5 +475,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.3.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.5.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD indisponible : raccourcis directs uniquement.") end
