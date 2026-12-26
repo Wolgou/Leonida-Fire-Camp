@@ -2,7 +2,11 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.11.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.11.0.zip)**
+**[Download v0.12.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.12.0.zip)**
+
+## v0.12.0 — camp boombox
+
+Rebuild your camp and approach the boombox to the right of the fire. Use **Boombox → Allumer** to request playback of unlocked in-game radio stations. Change stations and volume from the device, the camping chair or VISE. Included by default, initially off. No music files are bundled. Actual audio depends on the spawned object having a working radio emitter. This still needs in-game testing. Check RADIO entries in vise.log.
 
 ## v0.11.0 — seating and sleep
 
@@ -43,6 +47,6 @@ Optional realistic mode requires fuel and ignition supplies for fires and a slee
 
 See the [French guide](README_FR.md), [ASI guide](native/README.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-79 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
+86 VISE simulated scenarios including the official menu bridge, 18 ViceHook Lua regression tests, and 16 previous ASI controller tests. Not tested in GTA VI or Bogdy. Rendering, gameplay and loader compatibility remain experimental. Offline story mode only.
 
-Previous archives: [v0.10.0](Leonida_Campfire_v0.10.0.zip) · [v0.9.0](Leonida_Campfire_v0.9.0.zip) · [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.11.0](Leonida_Campfire_v0.11.0.zip) · [v0.10.0](Leonida_Campfire_v0.10.0.zip) · [v0.9.0](Leonida_Campfire_v0.9.0.zip) · [v0.8.0](Leonida_Campfire_v0.8.0.zip) · [v0.7.0](Leonida_Campfire_v0.7.0.zip) · [v0.6.1](Leonida_Campfire_v0.6.1.zip) · [v0.6.0](Leonida_Campfire_v0.6.0.zip) · [v0.5.0](Leonida_Campfire_v0.5.0.zip) · [v0.4.0](Leonida_Campfire_v0.4.0.zip) · [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

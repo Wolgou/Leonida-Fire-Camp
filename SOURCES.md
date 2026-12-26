@@ -94,3 +94,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 ## v0.10.0
 
 [VISE, ABI des scénarios](https://github.com/letilav0/VISE/blob/main/docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md) documente TASK_START_SCENARIO_AT_POSITION (h,u32,v3,f32,i32,b,b,u32,f32,b->). [Catalogue](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour sit_chair 0xCE2530B4. [Guide des angles](https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md) pour les radians et [SDK ViceHook](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/natives.h) pour SET_ENTITY_COLLISION et SET_ENTITY_HEADING. Les rayons et décalages du mod sont estimés.
+
+## v0.12.0
+
+- [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_excon_boombox_01a. La présence de l’objet ne confirme pas son émetteur.
+- [VISE, section 2 sur les radios](https://github.com/letilav0/VISE/blob/main/docs/re-deep/explosions-radio-weapons-1.0.2.1.md) pour GET_NUM_UNLOCKED_RADIO_STATIONS, GET_RADIO_STATION_NAME, _TURN_ENTITY_RADIO_ON/OFF, _CHANGE_ENTITY_RADIO_STATION, _GET_ENTITY_RADIO_IS_ON, _GET_ENTITY_RADIO_STATION et _SET_ENTITY_RADIO_VOLUME. Les commandes ciblent uniquement le handle de l’objet suivi du mod.

@@ -182,3 +182,7 @@ Compilation Luau réussie. Validation stricte VISE sans erreur ni avertissement.
 ## v0.11.0
 
 60/60 tests Lua inclus dans 79/79 simulations Luau avec menu_bridge. Les simulations couvrent deux orientations du joueur, le centrage, la rotation indépendante du dossier, la hauteur, le refus de la pose assise, la suppression des tentes, les achats antérieurs, le kit révisé, la natte de secours et le sommeil sans pose détectée. Elles vérifient les demandes envoyées au moteur. Elles ne mesurent ni la pose affichée ni la fatigue dans GTA VI.
+
+## v0.12.0
+
+Compilation Luau réussie, validation stricte VISE sur 167 noms sans erreur ni avertissement. 66/66 simulations Lua incluses dans 86/86 simulations Luau avec menu_bridge. Essais de la boombox avec doublons et station OFF, navigation circulaire, volume, commandes depuis le siège, arrêt avant suppression, refus du modèle, absence d’émetteur, station refusée, contrôle de station non confirmé et volume indisponible. Aucun son produit dans les tests. La présence d’un émetteur audio sur le modèle, la portée et le volume perçu restent à vérifier en jeu.

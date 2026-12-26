@@ -35,6 +35,23 @@ local function scenario(options)
         return m.cash
     end)
     define("HUD::_SET_NEW_WAYPOINT_AT_COORD","f32,f32,f32,i32->",function(x,y,z,flags) m.gps={x,y,z,flags} end)
+    if options.radio then
+        local function check(e)
+            assert(e==m.box and m.objects[e],"wrong radio entity")
+        end
+        define("AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS","->i32",function() return options.emptyRadio and 0 or 5 end)
+        define("AUDIO::GET_RADIO_STATION_NAME","i32->u32",function(i) return ({0,99,0x077E9145,99,121})[i+1] end)
+        define("AUDIO::_TURN_ENTITY_RADIO_ON","h,b->b",function(e)
+            check(e); m.playing=not options.noEmitter; return m.playing
+        end)
+        define("AUDIO::_TURN_ENTITY_RADIO_OFF","h,b->b",function(e) check(e); m.playing=false; return true end)
+        define("AUDIO::_CHANGE_ENTITY_RADIO_STATION","h,u32,b,b->b",function(e,id,a,b)
+            check(e); assert(a and not b and m.playing); m.station=id; return not options.tuneFail
+        end)
+        define("AUDIO::_GET_ENTITY_RADIO_IS_ON","h,b->b",function(e) check(e); return m.playing end)
+        define("AUDIO::_GET_ENTITY_RADIO_STATION","h->u32",function(e) check(e); return options.mismatch and 0 or m.station end)
+        define("AUDIO::_SET_ENTITY_RADIO_VOLUME","h,f32,b->b",function(e,v) check(e); m.volume=v; return true end)
+    end
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
@@ -100,6 +117,10 @@ local function scenario(options)
         if model=="prop_am_chair_camping_01a" then m.chair={x=x,y=y} end
         if options.rejectMat and model=="prop_am_mat_bamboo_01a" then return 0 end
         if options.rejectBed and model=="mint_yogamat_unrolled_01a" then return 0 end
+        if model=="prop_am_excon_boombox_01a" then
+            if options.rejectBox then return 0 end
+            m.box=h(m.next+2); m.rx=x; m.ry=y
+        end
         if options.refuseSpawn then return 0 end
         m.next=m.next+1; m.pending[m.next]={left=options.delay or 1,handle=h(m.next+1)}; return m.next
     end)
@@ -113,6 +134,7 @@ local function scenario(options)
     define("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY","h,b->b",yes)
     define("ENTITY::FREEZE_ENTITY_POSITION","h,b->",noop)
     define("ENTITY::DELETE_ENTITY","buf->",function(b)
+        if b.handle==m.box then assert(not m.playing,"deleted playing radio") end
         assert(b.handle~=h(1),"attempt to delete player"); assert(m.objects[b.handle],"unknown entity")
         m.objects[b.handle]=nil; m.scenarios[b.handle]=nil; m.models[b.handle]=nil; m.visible[b.handle]=nil; m.deletes=m.deletes+1
     end)
@@ -393,7 +415,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.11.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.12.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -645,6 +667,57 @@ tests["bed phone and sleep anchor despite player height"]=function()
     m.px,m.py,m.pz=-1,1.6,11.1; m:expectGroup("Utiliser le couchage")
     m:choose(1); m:expectGroup("Se reposer"); m:choose(2); m:run(3)
     assert(m.pose.hash==0x9074D356 and m.pose.x==-1.45 and math.abs(m.pose.y-1.65)<0.001)
+end
+local function boombox(o)
+    o=o or {}; o.radio=true; o.gameUI=true
+    local m=scenario(o); m:run(35,"F7"); assert(m.fx and m.box and not m.playing)
+    m.px,m.py=m.rx,m.ry
+    m:expectGroup("Boombox"); m:choose(1); m:expectGroup("Allumer")
+    return m
+end
+tests["boombox controller power station loop volume stop"]=function()
+    local m=boombox(); m:choose(1); m:run(9)
+    assert(m.playing and m.station==99 and m.volume==0.5 and m:hasLog("Station 1/2"))
+    m:choose(3); m:run(5); assert(m.station==121)
+    m:choose(2); m:run(5); assert(m.station==99)
+    m:choose(4); m:expectGroup("Changer le volume"); m:choose(1); m:run(5); assert(m.volume==0.75)
+    m:choose(2); m:expectGroup("Eteindre"); m:choose(1); assert(not m.playing)
+    m:run(5,"F8"); m:empty()
+end
+tests["boombox removal distance and reload stop audio"]=function()
+    for i=1,3 do
+        local m=boombox(); m:choose(1); assert(m.playing)
+        if i==1 then m:run(6,"F8") elseif i==2 then m.px=78; m:run(5) else m.unload("reload") end
+        assert(not m.playing); m:empty()
+    end
+end
+tests["boombox audio refusals leave fire intact"]=function()
+    for _,o in ipairs({{emptyRadio=true},{noEmitter=true},{tuneFail=true}}) do
+        local m=boombox(o); m:choose(1); m:run(9); assert(m.fx and not m.playing and m:hasLog("RADIO:"))
+    end
+end
+tests["boombox unconfirmed playback and missing volume"]=function()
+    local m=boombox({mismatch=true,missingNative="AUDIO::_SET_ENTITY_RADIO_VOLUME"}); m:choose(1); m:run(9)
+    assert(m.playing and m:hasLog("Audio non confirme")); m:run(5,"F8"); m:empty()
+end
+tests["boombox failed spawn preserves bed"]=function()
+    local m=scenario({radio=true,rejectBox=true,gameUI=true,saved={campgear1={bag=1}}})
+    m:run(40,"F7"); assert(m.fx and m.next==4); m.px,m.py=-1.45,1.65; m:expectGroup("Utiliser le couchage")
+end
+if realMenuBridge then
+    tests["boombox VISE controls and toggle"]=function()
+        local m=scenario({radio=true,viseMenu=true}); m:run(35,"F7"); m.py=1
+        m:click("radioPower"); assert(m.playing); m:click("radioNext"); assert(m.station==121)
+        m:click("radioEnabled","toggle",false); assert(m.saved.bindings.radio==false)
+        m:run(5,"F8"); m:empty(); m:run(35,"F7"); assert(m.next==5 and m.fx)
+    end
+end
+tests["boombox chair controls keep player seated"]=function()
+    local m=scenario({radio=true,gameUI=true,saved={campgear1={chair=1,equip_chair=true}}})
+    m:run(40,"F7"); m.py=1.25; m:expectGroup("S'asseoir face au feu"); m:choose(1)
+    m:expectGroup("Se relever"); m:choose(2); m:expectGroup("Se relever"); assert(m.playing)
+    m:choose(3); m:expectGroup("Se relever"); assert(m.station==121 and not m.animStops)
+    m:choose(1); m:run(4); assert(m.animStops==1 and m.playing); m:run(5,"F8"); m:empty()
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end

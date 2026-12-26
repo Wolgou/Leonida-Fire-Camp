@@ -1,7 +1,7 @@
-# Leonida Campfire v0.11.0 — prototype expérimental
+# Leonida Campfire v0.12.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.11.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.12.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,7 +13,20 @@ L’archive comprend l’édition VISE v0.11.0, l’ASI x64 et son code source v
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
-## Chaise et couchage en v0.11.0
+## Boombox au camp
+
+Fermer le jeu et remplacer `scripts/leonida_campfire.luau`. Conserver les données de réglages et d’achats. Recréer le camp. La boombox est incluse gratuitement, éteinte au départ. Le réglage **Boombox au prochain camp** dans VISE permet de désactiver son installation.
+
+1. Approcher du poste posé à droite du foyer (1,65 m à droite et 1,20 m vers le joueur). À moins de 1,15 m du poste, choisir **Boombox → Allumer**.
+2. Choisir **Station suivante** ou **Station precedente** pour parcourir les stations déverrouillées. Le numéro affiché correspond à leur ordre après suppression des doublons et de la position OFF.
+3. **Reglages → Changer le volume** passe de 50 % à 75 %, 100 %, 25 %, puis 50 % si la native de volume est disponible. **Retour → Eteindre** arrête le poste.
+4. Depuis la chaise, utiliser les commandes à côté de **Se relever** pour allumer ou éteindre la radio, passer à la station suivante ou régler le volume. Les commandes existent aussi dans le sous-menu VISE du mod à proximité du feu.
+
+Le script utilise uniquement les stations de l’installation locale. Il ne contient aucun enregistrement. Chaque camp repart avec la première station et un volume demandé de 50 %. Le mod demande l’arrêt avant suppression du poste au rangement, à l’éloignement et au rechargement normal.
+
+**Si la radio est silencieuse**, utiliser le diagnostic dans VISE et relever les lignes `[Campfire] RADIO:` de `vise.log`. Le modèle prop_am_excon_boombox_01a peut ne pas posséder d’émetteur actif sur la build utilisée. **Emetteur refuse** signale un refus d’allumage. **Audio non confirme** indique que l’état ou la station relue après 1,5 s ne correspond pas à la demande. Même une confirmation logique ne garantit pas un son audible. Si une API indispensable ou le modèle manque, le camp reste utilisable sans poste.
+
+## Chaise et couchage
 
 Fermer le jeu, remplacer uniquement `scripts/leonida_campfire.luau` et conserver les données VISE. Ranger le camp puis le recréer avec F8 et F7. Les tentes sont retirées de la boutique et du camp. Une ancienne tente achetée donne accès au couchage sans frais. Les anciens achats restent dans le fichier de données et aucun remboursement automatique n’est effectué.
 
@@ -116,14 +129,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.11.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.12.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.11.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.12.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

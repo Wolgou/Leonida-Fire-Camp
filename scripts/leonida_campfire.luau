@@ -1,4 +1,4 @@
--- Leonida Campfire 0.11.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.12.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=0, chairHeight=0.02, chairForward=0.08, bedHeight=0.02,
@@ -87,13 +87,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,radio=B.radio,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -312,6 +312,13 @@ local function initNativeMenu()
     local function action(id,label,description,command)
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
+    page:add_toggle("radioEnabled","Boombox au prochain camp","Pose gratuite, eteinte au depart.",B.radio,function(on)
+        B.radio=on; commitBindings()
+    end)
+    action("radioPower","Boombox / marche-arret","A proximite du feu.","radio:power")
+    action("radioPrev","Station precedente","Stations du jeu.","radio:prev")
+    action("radioNext","Station suivante","Stations du jeu.","radio:next")
+    action("radioVolume","Volume boombox","25, 50, 75 ou 100 %.","radio:volume")
     action("shopgps","GPS : magasin de camping","Remplace le point GPS par le magasin le plus proche.","gps")
     page:add_toggle("real","Mode realiste","Bois + allumette ou briquet par feu. Sac pour dormir.",gear.real==true,function(on)
         local d=duplicate(gear); d.real=on
@@ -359,6 +366,7 @@ local function nativeMenuTick(dt)
     if not bridge or not page then return end
     bridge:poll()
     page:set_toggle("hotkeys",B.hotkeys)
+    page:set_toggle("radioEnabled",B.radio)
     page:set_toggle("real",gear.real==true)
     page:set_label("stock","Bois "..(gear.wood or 0).." / Allumettes "..(gear.matches or 0)..(owns("lighter") and " / Briquet" or "")..(owns("bag") and " / Sac" or ""))
     for j=5,7 do
@@ -583,7 +591,101 @@ local function guestTick(dt)
     end
     return guest==nil
 end
+-- Only address the tracked boombox. Never retune the player or a vehicle.
+local radioAPIs={"AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS","AUDIO::GET_RADIO_STATION_NAME",
+    "AUDIO::_TURN_ENTITY_RADIO_ON","AUDIO::_TURN_ENTITY_RADIO_OFF",
+    "AUDIO::_CHANGE_ENTITY_RADIO_STATION","AUDIO::_GET_ENTITY_RADIO_IS_ON",
+    "AUDIO::_GET_ENTITY_RADIO_STATION"}
+local function radioNote(r,msg)
+    r.note=msg
+    log("RADIO: "..msg)
+    if page then page:set_label("radioPower","Boombox / "..msg) end
+end
+local function radioOff(r)
+    if not r or not r.handle or not exists(r.handle) then return end
+    r.check=nil
+    local ok,off=pcall(vise.native.call,"AUDIO::_TURN_ENTITY_RADIO_OFF","h,b->b",r.handle,true)
+    if ok and off then r.on=false end
+    return ok and off
+end
+local function radioList(r)
+    local n=vise.native.call("AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS","->i32")
+    if type(n)~="number" or n<1 or n>256 then return false end
+    local seen,stations={},{}
+    for i=0,n-1 do
+        local h=vise.native.call("AUDIO::GET_RADIO_STATION_NAME","i32->u32",i)
+        if h and h~=0 and h~=0x077E9145 and not seen[h] then
+            stations[#stations+1]=h; seen[h]=true
+        end
+    end
+    r.stations=stations
+    return #stations>0
+end
+local function radioVolume(r,level)
+    if not vise.native.resolve("AUDIO::_SET_ENTITY_RADIO_VOLUME") then return false end
+    local ok,changed=pcall(vise.native.call,"AUDIO::_SET_ENTITY_RADIO_VOLUME","h,f32,b->b",r.handle,level/100,true)
+    if ok and changed then r.volume=level; return true end
+    return false
+end
+local function radioControl(r,cmd)
+    if cmd=="power" and r.on then
+        radioNote(r,radioOff(r) and "Eteinte" or "Arret refuse")
+        return
+    end
+    if cmd=="volume" then
+        if not r.on then radioNote(r,"Allumer d'abord"); return end
+        local v=r.volume%100+25
+        radioNote(r,radioVolume(r,v) and ("Volume "..v.."%") or "Volume indisponible")
+        return
+    end
+    if not r.on then
+        if not radioList(r) then radioNote(r,"Aucune station"); return end
+        if not vise.native.call("AUDIO::_TURN_ENTITY_RADIO_ON","h,b->b",r.handle,true) then
+            radioNote(r,"Emetteur refuse"); return
+        end
+        r.on=true
+    end
+    local count=#r.stations
+    local delta=cmd=="next" and 1 or cmd=="prev" and -1 or 0
+    local idx=(r.idx-1+delta)%count+1
+    if not vise.native.call("AUDIO::_CHANGE_ENTITY_RADIO_STATION","h,u32,b,b->b",r.handle,r.stations[idx],true,false) then
+        radioOff(r); radioNote(r,"Station refusee"); return
+    end
+    r.idx=idx
+    radioVolume(r,r.volume)
+    r.check=1.5
+    radioNote(r,"Reglage station "..idx)
+end
+local function radioCheck(r,dt)
+    if not r or not r.check then return end
+    r.check=r.check-math.min(dt,0.25)
+    if r.check>0 then return end
+    r.check=nil
+    local on=vise.native.call("AUDIO::_GET_ENTITY_RADIO_IS_ON","h,b->b",r.handle,false)
+    local actual=vise.native.call("AUDIO::_GET_ENTITY_RADIO_STATION","h->u32",r.handle)
+    log("RADIO: on="..tostring(on).." attendu="..r.stations[r.idx].." obtenu="..tostring(actual))
+    if on and actual==r.stations[r.idx] then
+        radioNote(r,"Station "..r.idx.."/"..#r.stations)
+    else radioNote(r,"Audio non confirme") end
+end
+local function prepareRadio(c,h)
+    if not B.radio then return end
+    for _,n in ipairs(radioAPIs) do
+        if not vise.native.resolve(n) then log("RADIO: API absente "..n); return end
+    end
+    local model=vise.mm3_64("prop_am_excon_boombox_01a")
+    if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
+        log("RADIO: modele absent"); return
+    end
+    local x,y,z=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,1.65,CFG.distance-1.2,0)
+    table.insert(c.props,{x=x,y=y,z=z,key="radio",model=model,idx=1,volume=50,note="Eteinte"})
+end
 local function clean(c)
+    if c.radio then
+        pcall(radioOff,c.radio)
+        c.radio=nil
+        if page then pcall(function() page:set_label("radioPower","Boombox / marche-arret") end) end
+    end
     stopVisual(c)
     local guestDone=true
     if guest then guest.dismiss=true; guestDone=guestTick(0) end
@@ -638,6 +740,8 @@ local function begin()
             else log("SHOP: modele absent "..k) end
         end
     end
+    local okRadio,why=pcall(prepareRadio,camp,h)
+    if not okRadio then log("RADIO: "..tostring(why)) end
     if owns("bag") then
         -- A bedroll assembled from existing props. No native safehouse object.
         for _,piece in ipairs({{"bed","mint_yogamat_unrolled_01a",-1.45,-1.35},
@@ -1034,9 +1138,23 @@ local function groupSpec(stage)
     elseif stage=="cancel" then
         if rest and rest.phase=="pause" then
             if rest.shared then return {"Se relever","Discuter"},{"cancel_rest","show:talk"},"Un moment a deux" end
+            if rest.target and rest.target.key=="chair" and camp and camp.radio then
+                local r=camp.radio
+                return {"Se relever",r.on and "Eteindre la radio" or "Allumer la radio","Station suivante","Volume"},
+                    {"cancel_rest","radio:power","radio:next","radio:volume"},r.note
+            end
             return {"Se relever"},{"cancel_rest"},"Au camp"
         end
         return {"Annuler le repos"},{"cancel_rest"}
+    end
+    if spot and spot.key=="radio" then
+        if stage=="radio" then
+            return {spot.on and "Eteindre" or "Allumer","Station suivante","Station precedente","Reglages"},
+                {"radio:power","radio:next","radio:prev","show:volume"},"Boombox / "..spot.note
+        elseif stage=="volume" then
+            return {"Changer le volume","Retour","Fermer"},{"radio:volume","show:radio","close"},spot.note
+        end
+        return {"Boombox","Interagir avec le feu"},{"show:radio","show:root"}
     end
     if spot and spot.key=="chair" then
         return {"S'asseoir face au feu","Interagir avec le feu"},{"pause:chair","show:root"}
@@ -1120,13 +1238,17 @@ local function diagnostics()
     if vise.gameui and type(vise.gameui.status)=="function" then
         local ok,v=pcall(vise.gameui.status); if ok then status=tostring(v) end
     end
+    if vise.native.available() then
+        for _,n in ipairs(radioAPIs) do log("RADIO: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
+        log("RADIO: "..tostring(camp and camp.radio and camp.radio.note or "poste absent"))
+    end
     log("DIAG: equipement="..tostring(spot and spot.key).." action="..tostring(rest and rest.phase))
     if vise.native.available() then
         for _,n in ipairs({"TASK::TASK_START_SCENARIO_AT_POSITION","ENTITY::SET_ENTITY_HEADING","ENTITY::SET_ENTITY_COLLISION","CLOCK::ADD_TO_CLOCK_TIME"}) do
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.11.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.12.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1139,8 +1261,16 @@ local function diagnostics()
     end
 end
 -- Bedding is always queued last. A rejected request must not cost the whole camp.
-local function optionalBedding(c)
+local function skipOptionalProp(c)
     local p=c.props[c.index-2]
+    if p and p.key=="radio" then
+        table.remove(c.props,c.index-2)
+        table.remove(c.models,c.index)
+        c.elapsed=0
+        if c.index>#c.models then c.phase="ignite" end
+        log("RADIO: creation refusee, camp conserve.")
+        return true
+    end
     if not p or (p.key~="bed" and p.key~="blanket") then return false end
     if p.key=="bed" and not p.retried then
         local alt=vise.mm3_64("prop_am_mat_bamboo_01a")
@@ -1171,7 +1301,7 @@ local function step(dt)
     if rest then focus=rest.target end
     if spot~=focus and not rest then closeContext("equipement") end
     spot=focus
-    nearBed=spot~=nil and spot.key~="chair"
+    nearBed=spot~=nil and spot.key=="bed"
     if not action and not rest then
         if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
         else
@@ -1193,6 +1323,17 @@ local function step(dt)
         closeContext("invite")
     end
     if action then closeContext("menu externe") else action=contextTick(dt,nearCamp or spot~=nil or site~=nil) end
+    local seated=rest and rest.phase=="pause" and rest.target and rest.target.key=="chair" and canInteract(rest.target)
+    if action and action:match("^radio:") and (not rest or seated) then
+        local r=camp and camp.radio
+        if r and exists(r.handle) and (nearCamp or spot==r or seated) then
+            local ok,err=pcall(radioControl,r,action:sub(7))
+            if not ok then
+                log("RADIO: "..tostring(err)); pcall(radioOff,r); radioNote(r,"Erreur audio")
+            end
+            if spot==r then context.stage=action=="radio:volume" and "volume" or "radio" end
+        else log("RADIO: approchez du poste ou verifiez les API.") end
+    end
     if action=="gps" then waypoint()
     elseif action=="stock" then
         for _,it in ipairs(goods) do log("SHOP: "..it[2].." = "..(gear[it[1]] or 0)) end
@@ -1265,7 +1406,7 @@ local function step(dt)
             local req = vise.native.call("VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32",
                 c.models[c.index], x,y,z+0.15,false)
             if not req or req == 0 then
-                if not optionalBedding(c) then requestCleanup("creation refusee") end
+                if not skipOptionalProp(c) then requestCleanup("creation refusee") end
                 return
             end
             c.req,c.elapsed = req,0
@@ -1276,7 +1417,7 @@ local function step(dt)
                 return
             end
             if not success then
-                if not optionalBedding(c) then requestCleanup("creation echouee") end
+                if not skipOptionalProp(c) then requestCleanup("creation echouee") end
                 return
             end
             local ent = c.entities[#c.entities]
@@ -1284,13 +1425,17 @@ local function step(dt)
             vise.native.call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ent,true,true)
             if not vise.native.call("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY", "h,b->b", ent,false)
                 or vise.native.call("ENTITY::IS_ENTITY_IN_WATER", "h->b", ent) then
-                if optionalBedding(c) then
+                if skipOptionalProp(c) then
                     deleteOwned(ent)
                     if not exists(ent) then table.remove(c.entities); return end
                 end
                 requestCleanup("placement refuse ou dans l'eau"); return
             end
             local p=c.props[c.index-2]
+            if p and p.key=="radio" then
+                p.handle=ent; p.radius=1.15; c.radio=p
+                pcall(radioOff,p)
+            end
             if p and (p.key=="chair" or p.key=="bed") then
                 p.radius=p.key=="chair" and 1.15 or 1.35
                 p.handle=ent
@@ -1331,6 +1476,11 @@ local function step(dt)
             vise.native.call("GRAPHICS::DRAW_LIGHT_WITH_RANGE","v3,i32,i32,i32,f32,f32->",
                 c.lamp.x,c.lamp.y,c.lamp.floor+0.35,255,214,155,4,1.3)
         end
+        local okRadio,err=pcall(radioCheck,c.radio,dt)
+        if not okRadio and c.radio then
+            c.radio.check=nil
+            log("RADIO: verification impossible "..tostring(err))
+        end
         restTick(dt)
         if guest then guestTick(dt) end
     end
@@ -1370,5 +1520,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.11.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.12.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
