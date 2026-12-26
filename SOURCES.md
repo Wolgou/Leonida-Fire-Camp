@@ -115,3 +115,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 
 - [ABI VISE et événements](https://github.com/letilav0/VISE/blob/main/sdk/include/vise.h), [caméra de référence](https://github.com/letilav0/VISE/blob/main/scripts/examples/freecam.luau) et [signatures de caméra](https://github.com/letilav0/VISE/blob/main/docs/re-shards/hud-ui-camera-1.0.2.1.md).
 - [API des addons Kerosene](https://github.com/ACDevkit/Kerosene/blob/main/include/kerosene_addon.h), [installation et cycle de vie](https://github.com/ACDevkit/Kerosene/blob/main/docs/ADDONS.md), [exports ViceHook](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/main.h).
+
+## v0.16.0
+
+- [Entrées manette VISE](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) et [signature de GET_PED_BONE_COORDS](https://github.com/letilav0/VISE/blob/main/docs/re-shards/sweep-ped-entity-player-1.0.2.1.md) h,i32,v3 vers v3. [ViceHook main.h](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/main.h) documente SKEL_HEAD 0x5226. Les décalages du coussin sont expérimentaux.
+- [Audit du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) pour les limites de récupération. Aucun déclencheur du film de sommeil des résidences vérifié.

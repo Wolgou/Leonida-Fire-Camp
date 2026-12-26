@@ -5,15 +5,6 @@ int main(){
     vise_host_api_v1 h{};h.size=sizeof h;h.abi_major=1;h.abi_minor=VISE_ABI_MINOR;
     static int created=0,deleted=0,visible=0;
     static bool gameplay=true;
-    static bool opened=false;
-    static vise_pause_select_fn accept=nullptr;
-    h.query_capability=[](void*,vise_str_view_t,int32_t* present){*present=1;return VISE_OK;};
-    h.register_pause_entry=[](void*,const vise_pause_entry_desc_v1* d,vise_handle_t*){
-        accept=d->on_select;return VISE_OK;
-    };
-    h.emit_event=[](void*,vise_str_view_t event,vise_str_view_t,uint32_t){
-        opened=std::string_view(event.data,event.len)=="leonida.camp.menu.v1";return VISE_OK;
-    };
     h.subscribe_event=[](void*,vise_str_view_t,vise_event_fn,void*,vise_handle_t*){return VISE_OK;};
     h.register_tick=[](void*,vise_tick_fn,void*,vise_handle_t*){return VISE_OK;};
     h.resolve_native_name=[](void*,vise_str_view_t s,uint64_t* id){
@@ -34,7 +25,7 @@ int main(){
     };
     vise_plugin_info_v1 info{};
     assert(vise_plugin_init(&h,&info)==VISE_OK);
-    assert(accept&&accept(nullptr,{})==1&&!opened);tick(nullptr,.1);assert(opened);
+
     auto send=[](std::string_view v){receive(nullptr,{},vise::view(v));tick(nullptr,.1);};
     auto start=R"("-320,365,1010,0")";
     send("null");send("true");send(R"("1,1,1,999999")");assert(!cam);

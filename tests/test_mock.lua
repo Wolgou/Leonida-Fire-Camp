@@ -57,10 +57,15 @@ local function scenario(options)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
         assert(minutes==0 and seconds==0); m.advances=m.advances+1; m.clock=(m.clock+hours)%24
     end)
+    if options.head then
+        define("PED::GET_PED_BONE_COORDS","h,i32,v3->v3",function(e,id)
+            assert(e==h(1) and id==0x5226);return -3.2,2.95,options.head
+        end)
+    end
     define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
     define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
     define("ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",function(e,x,y,z)
-        assert(m.objects[e] and e~=h(1)); m.lift=z-10; m.moves=(m.moves or 0)+1
+        assert(m.objects[e] and e~=h(1)); m.pillowY=y;m.lift=z-10; m.moves=(m.moves or 0)+1
     end)
     define("ENTITY::SET_ENTITY_HEADING","h,f32->",function(e,yaw)
         assert(m.objects[e] and yaw>=0 and yaw<2*math.pi); m.yaw=yaw
@@ -166,8 +171,8 @@ local function scenario(options)
         on_tick=function(f) m.tick=f end, on_unload=function(f) m.unload=f end,
         joaat=function(s) return 3000000000 end, mm3_64=function(s) return s end,
         input={just_pressed=function(k) return m.key==k end,is_down=function(k) return m.mods and (k=="CTRL" or k=="SHIFT") end,
-            pad_connected=function() error("must not use raw controller polling") end,pad_is_down=function() error("must not use raw controller polling") end,
-            pad_just_pressed=function() error("must not use raw controller polling") end},
+            pad_is_down=function(k) return k=="LS" and m.held end,
+            pad_just_pressed=function(k) return m.key=="PAD_"..k end},
         native={available=yes, handle_valid=function(s) return type(s)=="string" and #s==16 end,
             resolve=function(n) if not options.incompatible and n~=options.missingNative and natives[n] then return "0x1234" end end,
             call=function(n,s,...)
@@ -208,14 +213,7 @@ local function scenario(options)
             end,
         }
     end
-    if options.viseMenu then
-        m.command=options.previousCommand
-        env.vise.menu={
-            sync=function(json) m.published=json; m.syncs=(m.syncs or 0)+1; return not options.syncFail end,
-            poll_cmd=function() return m.command end
-        }
-        env.require=function(name) assert(name=="menu_bridge"); return assert(realMenuBridge)(env) end
-    end
+    env.vise.menu={sync=function() m.published=true end,poll_cmd=function() error("unexpected VISE menu") end}
     if options.wheel then
         local kit={}
         function kit.wheel(labels,cb)
@@ -226,11 +224,11 @@ local function scenario(options)
         function kit.tick() if m.choice then m.pick(m.choice); m.choice=nil; m.opened=false end end
         env.require=function(n) assert(n=="ui_kit"); return kit end
     end
-    assert(loadfile(source,"t",env))()
-    function m:click(id,kind,value,seq,session,page)
-        self.seq=(seq or ((self.seq or 0)+1))
-        self.command=string.format('{"session":"%s","seq":%d,"menu_id":"%s","item_id":"%s","type":"%s","value":%s}',session or "s1",self.seq,page or "leonida_campfire",id,kind or "action",value and "true" or "false")
-        self:run(1)
+    local optionsPage=assert(loadfile(source,"t",env))()
+    function m:click(id,kind,value)
+        if id=="create" or id=="remove" then self:run(1,id=="create" and "F7" or "F8");return end
+        local item=assert(optionsPage.byId[id])
+        item.run(value);self:run(1)
     end
     function m:run(n,k)
         for i=1,n do self.key=(i==1 and k or nil); self.tick(0.25); self.draws={}; if self.hud then self.hud() end; self.ticks=self.ticks+1 end
@@ -324,67 +322,41 @@ tests["standalone sleep"]=function()
     m:run(1,"F9"); selectRow(m,7); m:run(28)
     assert(m.advances==1 and m.clock==4 and m.fx)
 end
-if realMenuBridge then
-    tests["VISE menu register and actions"]=function()
-        local m=scenario({viseMenu=true})
-        assert(m.published:find('"id":"leonida_campfire"',1,true) and m.published:find('"id":"sleep_8"',1,true))
-        m:click("create"); m:run(30); assert(m.fx)
-        m:click("remove"); m:run(5); m:empty()
-    end
-    tests["VISE sleep all durations and duplicate polling"]=function()
-        for _,h in ipairs({1,3,6,8}) do
-            local m=scenario({viseMenu=true}); m:click("create"); m:run(30); m.py=1
-            m:click("sleep_"..h); m:run(28)
-            assert(m.advances==1 and m.clock==(22+h)%24 and m.fx)
-            m:click("sleep_"..h,"action",false,m.seq); m:run(10); assert(m.advances==1)
-        end
-    end
-    tests["VISE sleep restrictions and cancel"]=function()
-        local m=scenario({viseMenu=true}); m:click("sleep_6"); m:run(6); assert(m.advances==0)
-        m:click("create"); m:run(30); m.py=10
-        m:click("sleep_6"); m:run(6); assert(m.advances==0)
-        m.py=1; m.cutscene=true; m:click("sleep_6"); m:run(6); assert(m.advances==0)
-        m.cutscene=false; m:click("sleep_6"); m:run(1,"ESCAPE"); m:run(6); assert(m.advances==0)
-        m:click("sleep_6"); m.cutscene=true; m:run(6); assert(m.advances==0)
-    end
-    tests["VISE toggles persistence and reset"]=function()
-        local m=scenario({viseMenu=true}); m:click("hotkeys","toggle",false)
-        m:run(30,"F7"); assert(m.next==0 and m.saved.bindings.hotkeys==false)
-        local n=scenario({viseMenu=true,saved=m.saved}); n:run(30,"F7"); assert(n.next==0)
-        n:click("create"); n:run(30); assert(n.fx)
-        n:click("remove"); n:run(5); n:empty()
-        n:click("reset"); n:run(30,"F7"); assert(n.fx and n.saved.bindings.hotkeys)
-    end
-    tests["VISE ignores stale and foreign command"]=function()
-        local raw='{"session":"s1","seq":99,"menu_id":"leonida_campfire","item_id":"create","type":"action","value":false}'
-        local m=scenario({viseMenu=true,previousCommand=raw}); m:run(30); assert(m.next==0)
-        m:click("create","action",false,100,"s1","other_mod"); m:run(30); assert(m.next==0)
-        m:click("create","action",false,1,"s2"); m:run(30); assert(m.fx)
-    end
-    tests["VISE sync failure falls back"]=function()
-        local m=scenario({viseMenu=true,syncFail=true,saved={bindings={hotkeys=false}}})
-        m:run(30,"F7"); assert(m.fx)
-    end
-    tests["VISE menu works without HUD"]=function()
-        local m=scenario({viseMenu=true,noHud=true})
-        m:click("create"); m:run(30); m.py=1; m:click("sleep_3"); m:run(28)
-        assert(m.advances==1 and m.fx); m:click("remove"); m:run(5); m:empty()
+tests["pad direct shortcuts and independent options"]=function()
+    local m=scenario({saved={bindings={hotkeys=false}}})
+    m:run(3,"PAD_DPAD_UP");assert(not m.fx)
+    m.held=true;m:run(32,"PAD_DPAD_UP");assert(m.fx and not m.published)
+    m:run(6,"PAD_DPAD_DOWN");m:empty()
+    m:run(1,"PAD_DPAD_RIGHT");m.held=false
+    m:run(1,"PAD_DPAD_UP");m:run(1,"PAD_A");m:run(1,"PAD_A")
+    assert(m.saved.bindings.radio==false)
+    m:run(1,"PAD_B");m:run(1,"PAD_B");m:run(35,"F7");assert(m.fx)
+end
+tests["all twelve hours and wrap around"]=function()
+    for hours=1,12 do
+        local m=scenario({gameUI=true});m:run(30,"F7");m.py=1;m:expectGroup("Interagir avec le feu")
+        m:choose(1);m:expectGroup("Dormir");m:choose(1);m:expectGroup("Dormir 6 h")
+        local h=6
+        repeat
+            m:choose(2);h=h%12+1;m:expectGroup("Dormir "..h.." h")
+        until h==hours
+        m:choose(1);m:run(30);assert(m.clock==(22+hours)%24 and m.advances==1)
     end
 end
 tests["native interaction without controller API or HUD"]=function()
     local m=scenario({gameUI=true,noHud=true}); m:run(2); assert(not m.activeGroup)
     m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
-    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
-    m:choose(3); m:expectGroup("6 heures"); m:choose(2); m:run(28)
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("Dormir 6 h")
+    m:choose(2);m:expectGroup("Dormir 7 h");m:choose(2);m:expectGroup("Dormir 8 h");m:choose(1); m:run(28)
     assert(m.advances==1 and m.clock==6 and m.animStarts==1 and m.animStops==1)
     m:expectGroup("Interagir avec le feu"); m.py=12; m:run(2); assert(not m.activeGroup)
 end
 tests["native duration back neither sleeps nor removes"]=function()
     local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
-    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("Dormir 6 h")
     m:choose(4); m:expectGroup("Dormir"); assert(m.advances==0 and m.fx)
-    m:choose(1); m:expectGroup("1 heure"); m:choose(1); m:run(28)
-    assert(m.advances==1 and m.clock==23)
+    m:choose(1); m:expectGroup("Dormir 6 h"); m:choose(1); m:run(28)
+    assert(m.advances==1 and m.clock==4)
 end
 tests["native group cleanup and retry"]=function()
     local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
@@ -415,7 +387,7 @@ tests["animation refusal prevents clock change"]=function()
 end
 tests["native interaction cancels sleep"]=function()
     local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
-    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure"); m:choose(3); m:expectGroup("6 heures"); m:choose(1)
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("Dormir 6 h"); m:choose(1)
     m:expectGroup("Annuler le repos"); m:choose(1); m:run(10)
     assert(m.advances==0 and m.animStops==1)
 end
@@ -431,11 +403,11 @@ tests["native interaction invites correct Jason model"]=function()
     m:choose(1); m:expectGroup("Dormir"); m:choose(2); m:expectGroup("Inviter Lucia"); m:choose(2); m:run(10)
     assert(m.guestModel=="0xFBF1DAE41545B75D" and m.guestSpawns==1)
 end
-if realMenuBridge then
+if extended then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.15.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.16.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -482,7 +454,7 @@ tests["no skip during entry or after interruption"]=function()
     m:run(18); assert(m.advances==0 and m.animStarts==1)
     m.scenarios={}; m:run(30); assert(m.advances==0)
 end
-if realMenuBridge then
+if extended then
     tests["chair settings persist"]=function()
         local m=scenario({viseMenu=true}); m:click("flip","toggle",true); m:click("raised","toggle",true)
         assert(m.saved.bindings.flip and m.saved.bindings.raised)
@@ -572,7 +544,7 @@ tests["real mode lighter and sleeping bag"]=function()
     m:run(30,"F7"); assert(m.fx and m.saved.campgear1.matches==5)
     m.py=1; m:run(1,"F9"); selectRow(m,7); m:run(30); assert(m.advances==1)
 end
-if realMenuBridge then
+if extended then
     tests["shop GPS and realism toggle"]=function()
         local m=visit({viseMenu=true}); m:click("shopgps"); assert(m.gps[1]==-2143.3 and m.gps[4]==0)
         m:click("real","toggle",true); assert(m.saved.campgear1.real)
@@ -607,25 +579,25 @@ end
 tests["lying duration preserves pose"]=function()
     local m=bedCamp(); m:choose(1); m:expectGroup("Se relever")
     assert(not m.solid and math.abs(m.yaw-math.pi/2)<0.001)
-    m:choose(2); m:expectGroup("1 heure"); m:choose(3); m:expectGroup("6 heures")
-    m:choose(2); m:run(12); assert(m.advances==0)
+    m:choose(2); m:expectGroup("Dormir 6 h"); m:choose(3); m:expectGroup("Dormir 5 h")
+    m:choose(1); m:run(12); assert(m.advances==0)
     m:run(16); assert(m.advances==1 and m.animStarts==1 and m.animStops==1)
 end
 tests["alternative sleep after pillow refusal"]=function()
     local m=scenario({gameUI=true,rejectPillow=true,saved={campgear1={bag=1}}})
     m:run(35,"F7"); m.px,m.py=-3.2,3.65; m:expectGroup("Utiliser le couchage")
-    m:choose(1); m:expectGroup("Se reposer"); m:choose(3); m:expectGroup("1 heure"); m:choose(1)
+    m:choose(1); m:expectGroup("Se reposer"); m:choose(3); m:expectGroup("Dormir 6 h"); m:choose(1)
     m:run(26); assert(m.pose.hash==0xCCB80502 and m.advances==0)
     m:run(24); assert(m.advances==1 and m.animStarts==2)
 end
 tests["lying interrupted during choice"]=function()
     local m=bedCamp(); m:choose(1); m:expectGroup("Se relever")
-    m:choose(2); m:expectGroup("1 heure"); m.scenarios={}; m:choose(1)
+    m:choose(2); m:expectGroup("Dormir 6 h"); m.scenarios={}; m:choose(1)
     m:run(32); assert(m.advances==0); m:expectGroup("Utiliser le couchage")
 end
-tests["pause shortcut and VISE restore"]=function()
+tests["no pause shortcut and VISE restore"]=function()
     local m=scenario({camera=true})
-    m.listeners["leonida.camp.menu.v1"](true);m:run(1);m:run(1,"ENTER");m:run(35)
+    assert(not m.listeners["leonida.camp.menu.v1"]);m:run(35,"F7")
     assert(m.fx);m.listeners["vise.mods.restore_all"]();m:run(5);m:empty()
 end
 tests["camera lifecycle and opt out"]=function()
@@ -640,9 +612,9 @@ tests["camera lifecycle and opt out"]=function()
     end
 end
 tests["bed timed sleep"]=function()
-    local m=bedCamp(); m:choose(3); m:expectGroup("1 heure"); m:choose(2); m:run(28)
+    local m=bedCamp(); m:choose(3); m:expectGroup("Dormir 6 h"); m:choose(1); m:run(28)
     assert(m.pose.hash==0xCFA764BC and not m.pose.tp)
-    assert(m.advances==1 and m.clock==1)
+    assert(m.advances==1 and m.clock==4)
 end
 tests["bed proximity cancels stale command"]=function()
     local m=bedCamp(); m.px,m.py=0,2; m.selection=2; m:run(2)
@@ -707,7 +679,7 @@ tests["bed refuses silent skip without scenario or API"]=function()
     for _,o in ipairs({{animFail=true},{missingNative="TASK::TASK_START_SCENARIO_AT_POSITION"}}) do
         o.gameUI=true; o.saved={campgear1={bag=1}}; local m=scenario(o)
         m:run(35,"F7"); m.px,m.py=-3.20,3.65; m:expectGroup("Utiliser le couchage")
-        m:choose(1); m:expectGroup("Se reposer"); m:choose(3); m:expectGroup("1 heure"); m:choose(2)
+        m:choose(1); m:expectGroup("Se reposer"); m:choose(3); m:expectGroup("Dormir 6 h"); m:choose(1)
         m:run(54); assert(m.advances==0 and m.clock==22)
         if o.animFail then assert(m.animStarts==2 and m.pose.hash==0xCCB80502) end
     end
@@ -715,7 +687,7 @@ end
 tests["fallback cancellation and range"]=function()
     for _,cancel in ipairs({true,false}) do
         local m=bedCamp(); m:choose(4); m:expectGroup("Utiliser le couchage"); m:choose(2)
-        m:expectGroup("1 heure"); m:choose(1)
+        m:expectGroup("Dormir 6 h"); m:choose(1)
         if cancel then m:expectGroup("Annuler le repos"); m:choose(1) else m.px=12 end
         m:run(20); assert(m.advances==0 and not m.animStarts)
     end
@@ -762,7 +734,7 @@ tests["boombox failed spawn preserves bed"]=function()
     local m=scenario({radio=true,rejectBox=true,gameUI=true,saved={campgear1={bag=1}}})
     m:run(40,"F7"); assert(m.fx and m.next==4); m.px,m.py=-3.20,3.65; m:expectGroup("Utiliser le couchage")
 end
-if realMenuBridge then
+if extended then
     tests["boombox VISE controls and toggle"]=function()
         local m=scenario({radio=true,viseMenu=true}); m:run(35,"F7"); m.py=1
         m:click("radioPower"); assert(m.playing); m:click("radioNext"); assert(m.station==121)
@@ -782,12 +754,26 @@ tests["chair alternate lean pose"]=function()
     assert(m.pose.tp and m.pose.hash==0x2B70AE24 and m.animStarts==2)
     m:choose(1); m:run(3); assert(m.animStops==1)
 end
+tests["lower pillow and saved setting"]=function()
+    local m=scenario({saved={campgear1={bag=1}}})
+    m:run(1,"F9");m:run(1,"UP");m:run(1,"ENTER");m:run(1,"DOWN");m:run(1,"DOWN");m:run(1,"ENTER")
+    m:run(1,"ESCAPE");m:run(1,"ESCAPE");m:run(36,"F7")
+    assert(m.saved.bindings.lowPillow and math.abs(m.lift+0.07)<0.001)
+end
+tests["fit pillow only for plausible head positions"]=function()
+    for _,z in ipairs({10.24,11.8}) do
+        local m=scenario({head=z,gameUI=true,saved={campgear1={bag=1}}})
+        m:run(35,"F7");m.px,m.py=-3.2,3.65;m:expectGroup("Utiliser le couchage")
+        m:choose(1);m:expectGroup("Se reposer");m:choose(1);m:run(16)
+        if z<11 then assert(m.moves==3 and math.abs(m.pillowY-2.89)<0.001) else assert(m.moves==2) end
+    end
+end
 tests["bed and blanket move together with sleep pose"]=function()
     for _,high in ipairs({true,false}) do
         local m=scenario({gameUI=true,saved={bindings={highMat=high},campgear1={bag=1}}})
-        m:run(36,"F7"); assert(m.moves==2 and math.abs(m.lift-(high and 0.16 or 0.1))<0.001)
+        m:run(36,"F7"); assert(m.moves==2 and math.abs(m.lift+0.13-(high and 0.16 or 0.1))<0.001)
         m.px,m.py=-3.20,3.65; m:expectGroup("Utiliser le couchage"); m:choose(1); m:expectGroup("Se reposer")
-        m:choose(1); assert(math.abs(m.pose.z-10.025-m.lift)<0.001)
+        m:choose(1); assert(math.abs(m.pose.z-10.025-m.lift-0.13)<0.001)
     end
 end
 tests["wheel selects station and closes on departure"]=function()

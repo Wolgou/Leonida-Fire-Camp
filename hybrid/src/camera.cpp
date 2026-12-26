@@ -3,17 +3,10 @@
 #include <charconv>
 #include <cmath>
 #include <array>
-#include <atomic>
 namespace {
 using namespace vise;
 Host api;
-vise_handle_t sub{},timer{},pauseRow{};
-bool haveRow=false;
-std::atomic_bool requestMenu{false};
-int32_t VISE_CALL onSelect(void*,vise_handle_t){
-    requestMenu.store(true);
-    return 1;
-}
+vise_handle_t sub{},timer{};
 constexpr auto eventName="leonida.camp.camera.v1";
 struct Shot {float x,y,z,yaw;};
 Shot shot{};
@@ -73,7 +66,6 @@ constexpr uint32_t cameraType(){
     h+=h<<3;h^=h>>11;return h+(h<<15);
 }
 void VISE_CALL tick(void*,double dt){
-    if(requestMenu.exchange(false))api.emit_event("leonida.camp.menu.v1","true");
     if(!pending&&!cam)return;
     lease-=std::isfinite(dt)&&dt>=0?dt:2;
     if(lease<=0){release();return;}
@@ -98,17 +90,13 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* h,vise_plugin_info_v1* info){
     if(api)return VISE_ERR_ALREADY_REGISTERED;
     vise::Host a(h);
     if(auto r=a.check();r!=VISE_OK)return r;
-    if(auto r=vise::fill_info(info,"leonida-camera","0.15.0","Wolgou");r!=VISE_OK)return r;
+    if(auto r=vise::fill_info(info,"leonida-camera","0.16.0","Wolgou");r!=VISE_OK)return r;
     if(auto r=a.subscribe_event(eventName,receive,nullptr,&sub);r!=VISE_OK)return r;
     if(auto r=a.register_tick(tick,nullptr,&timer);r!=VISE_OK){a.unsubscribe_event(sub);return r;}
     api=a;
-    haveRow=api.has_pause_menu()&&api.register_pause_entry("Leonida Campfire",onSelect,nullptr,nullptr,&pauseRow)==VISE_OK;
-    if(haveRow)api.log(VISE_LOG_INFO,"Leonida: raccourci Pause actif");
-    api.log(VISE_LOG_INFO,"Leonida: camera v0.15.0 prete");return VISE_OK;
+    api.log(VISE_LOG_INFO,"Leonida: camera v0.16.0 prete");return VISE_OK;
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* h){
     if(!api||api.get()!=h)return;
-    if(haveRow)api.unregister_pause_entry(pauseRow);
-    haveRow=false;requestMenu.store(false);
     api.unsubscribe_event(sub);api.unregister_tick(timer);release();api=vise::Host{};
 }

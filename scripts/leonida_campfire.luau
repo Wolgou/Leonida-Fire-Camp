@@ -1,7 +1,7 @@
--- Leonida Campfire 0.15.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.16.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
-    chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, matLift=0.10,
+    chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, pillowDrop=0.13, matLift=0.10,
     distance = 3.0, cleanupDistance = 70.0,
     groundTimeout = 2.5, assetTimeout = 8.0, spawnTimeout = 12.0,
     maxSlope = 0.85, maxGroundDelta = 2.0,
@@ -39,8 +39,8 @@ local guestModels={
 -- Raw VISE GameUI bridge; the title itself polls INPUT_CONTEXT_A/X/Y/B.
 local context={id=nil,generation=nil,stage="prompt",wait=0,age=0,closing=false,lastError=nil}
 local closeContext
-local sleepHours = {1,3,6,8}
-local sleepIndex = 3
+local sleepHours = {1,2,3,4,5,6,7,8,9,10,11,12}
+local sleepIndex = 6
 local pendingMenuAction = nil
 local warned = false
 local notice,noticeTime="",0
@@ -89,16 +89,40 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,oldBox=saved.oldBox==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,cinema=saved.cinema~=false,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=true,oldBox=saved.oldBox==true,lowPillow=saved.lowPillow==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,cinema=saved.cinema~=false,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,cinema=B.cinema,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,lowPillow=B.lowPillow,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,cinema=B.cinema,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
+local page={items={},byId={}}
+function page:add_toggle(id,label,desc,value,callback)
+    local item={label=label,value=value,run=callback}
+    table.insert(self.items,item);self.byId[id]=item
+end
+function page:add_action(id,label,desc,callback)
+    self:add_toggle(id,label,desc,nil,callback)
+end
+function page:set_toggle(id,v) self.byId[id].value=v end
+function page:set_label(id,v) self.byId[id].label=v end
+local function pad(key,held)
+    local f=vise.input.pad_just_pressed
+    if held then f=vise.input.pad_is_down end
+    if not f then return false end
+    local ok,v=pcall(f,key)
+    return ok and v==true
+end
+local function shortcut()
+    if not pad("LS",true) then return nil end
+    if pad("DPAD_DOWN") then return "remove" end
+    if pad("DPAD_UP") then return "create" end
+    if pad("DPAD_RIGHT") then return "settings" end
+end
 local function setOpen(open)
+    menu.options=false
     menu.open=open
     menu.capture=nil
     menu.message=""
@@ -130,29 +154,50 @@ local function menuInput()
         elseif pressed(B.createKey) then return "create" end
         return nil
     end
+    if menu.options then
+        local n=#page.items
+        if pressed("ESCAPE") or pad("B") or pressed(B.menuKey) then menu.options=false;menu.row=8
+        elseif pressed("UP") or pad("DPAD_UP") then menu.row=(menu.row-2)%n+1
+        elseif pressed("DOWN") or pad("DPAD_DOWN") then menu.row=menu.row%n+1
+        elseif pressed("ENTER") or pad("A") then
+            local item=page.items[menu.row]
+            if item.value~=nil then item.run(not item.value)
+            else item.run(); setOpen(false) end
+        end
+        return nil
+    end
     if menu.capture then
-        if pressed("ESCAPE") then menu.capture=nil; menu.message="Modification annulee."; return nil end
+        if pressed("ESCAPE") or pad("B") then menu.capture=nil; menu.message="Modification annulee."; return nil end
         for _,k in ipairs(keys) do
             if pressed(k) then selectKey(k); return nil end
         end
         return nil
     end
-    if pressed(B.menuKey) or pressed("ESCAPE") then setOpen(false); return nil end
-    if pressed("UP") then menu.row=(menu.row+6)%8+1
-    elseif pressed("DOWN") then menu.row=menu.row%8+1
-    elseif menu.row==7 and pressed("LEFT") then sleepIndex=(sleepIndex+2)%4+1
-    elseif menu.row==7 and pressed("RIGHT") then sleepIndex=sleepIndex%4+1
-    elseif pressed("ENTER") then
+    if pressed(B.menuKey) or pressed("ESCAPE") or pad("B") then setOpen(false); return nil end
+    if pressed("UP") or pad("DPAD_UP") then menu.row=(menu.row+6)%8+1
+    elseif pressed("DOWN") or pad("DPAD_DOWN") then menu.row=menu.row%8+1
+    elseif menu.row==7 and (pressed("LEFT") or pad("DPAD_LEFT")) then sleepIndex=(sleepIndex-2)%12+1
+    elseif menu.row==7 and (pressed("RIGHT") or pad("DPAD_RIGHT")) then sleepIndex=sleepIndex%12+1
+    elseif pressed("ENTER") or pad("A") then
         if menu.row==1 then setOpen(false); return "create"
         elseif menu.row==2 then setOpen(false); return "remove"
         elseif fields[menu.row] then menu.capture=fields[menu.row]; menu.message=""
         elseif menu.row==6 then B=readBindings(nil); commitBindings()
         elseif menu.row==7 then setOpen(false); return "sleep:"..sleepHours[sleepIndex]
-        elseif menu.row==8 then setOpen(false) end
+        elseif menu.row==8 then menu.options=true;menu.row=1;menu.message="" end
     end
     return nil
 end
 local function menuRows()
+    if menu.options then
+        local labels={}
+        local start=math.floor((menu.row-1)/8)*8
+        for i=start+1,math.min(start+8,#page.items) do
+            local item=page.items[i]
+            table.insert(labels,item.label..(item.value==nil and "" or item.value and " [Oui]" or " [Non]"))
+        end
+        return labels
+    end
     return {
         "Installer le feu",
         "Retirer le feu",
@@ -161,12 +206,12 @@ local function menuRows()
         "Retirer (raccourci)    ["..B.removeKey.."]",
         "Reinitialiser les touches",
         "Dormir "..sleepHours[sleepIndex].." h  < >",
-        "Fermer le menu",
+        "Equipement et options >",
     }
 end
 local function menuHint()
     if menu.capture then return "Appuyer sur une touche | Echap : annuler" end
-    return "Fleches : naviguer | Entree : choisir | Echap : fermer"
+    return "Fleches / croix directionnelle   Entree / A   Echap / B"
 end
 -- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
 local function hud()
@@ -199,18 +244,14 @@ local function hud()
     text(x+pad,y+36,camp and ("Camp : "..camp.phase) or "Camp : inactif",0.76,0.83,0.86)
     for i,label in ipairs(menuRows()) do
         local ry=y+58+(i-1)*rowH
-        if menu.row==i then rect(x+pad/2,ry,width-pad,rowH-3,0.26,0.16,0.10,1) end
-        text(x+pad,ry+math.max(2,(rowH-16)/2),(menu.row==i and "> " or "  ")..label,1,1,1)
+        if (menu.row-1)%8+1==i then rect(x+pad/2,ry,width-pad,rowH-3,0.26,0.16,0.10,1) end
+        text(x+pad,ry+math.max(2,(rowH-16)/2),((menu.row-1)%8+1==i and "> " or "  ")..label,1,1,1)
     end
     text(x+pad,y+height-44,menuHint(),0.85,0.88,0.9)
     text(x+pad,y+height-23,menu.message~="" and menu.message or "Secours : Ctrl + Maj + F9",1,0.68,0.35)
 end
 local menuSupported=vise.ui and vise.ui.on_hud and vise.ui.viewport_size and vise.ui.draw_rect and vise.ui.draw_text
 if menuSupported then vise.ui.on_hud(hud) end
--- Official VISE menu extension. No direct file writes, no external dependency
--- other than the menu_bridge module already shipped with VISE.
-local bridge, page
-local syncElapsed=0
 -- Store inventory is shared by the two leads and kept in the mod's own KV store.
 local shops={
     {"Chuck's Tackle & Shot",-2143.30,-5533.00,5.90},
@@ -306,11 +347,7 @@ local function useFuel()
     if not owns("lighter") then d.matches=d.matches-1 end
     return storeGear(d)
 end
-local function initNativeMenu()
-    if not vise.menu or not vise.menu.sync or not vise.menu.poll_cmd then return false end
-    local helper=require("menu_bridge")
-    bridge=helper.new()
-    page=bridge:add_menu("leonida_campfire", "Leonida Campfire", "Feu de camp et repos en mode histoire.")
+local function initOptions()
     local function action(id,label,description,command)
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
@@ -319,6 +356,9 @@ local function initNativeMenu()
     end)
     page:add_toggle("oldBox","Ancienne boombox rouge","Changer de modele au prochain camp.",B.oldBox,function(on)
         B.oldBox=on; commitBindings()
+    end)
+    page:add_toggle("lowPillow","Coussin plus bas (-4 cm)","Au prochain camp.",B.lowPillow,function(on)
+        B.lowPillow=on;commitBindings()
     end)
     page:add_toggle("highMat","Couchage sureleve","Ajouter 6 cm au prochain camp sur terrain irregulier.",B.highMat,function(on)
         B.highMat=on; commitBindings()
@@ -351,32 +391,19 @@ local function initNativeMenu()
         B.raised=on; commitBindings()
     end)
     action("remember","Memoriser ma tenue","Une invitation, cette session. Changer ensuite de personnage.","remember")
-    action("create","Installer le feu","Creer le foyer et les buches devant le joueur.","create")
-    action("remove","Retirer le feu","Supprimer uniquement le camp de ce mod.","remove")
-    for _,hours in ipairs(sleepHours) do
-        action("sleep_"..hours,"Dormir "..hours.." h","Pres du feu, du tapis.","sleep:"..hours)
-    end
     action("invite_lucia","Inviter Lucia (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:lucia")
     action("invite_jason","Inviter Jason (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:jason")
     action("dismiss","Renvoyer l'invite","Retire uniquement le PNJ cree par ce mod.","dismiss")
-    page:add_toggle("hotkeys","Raccourcis clavier","Desactiver pour eviter les conflits. Ctrl+Maj+F9 reste disponible.",B.hotkeys,function(on)
-        B.hotkeys=on
-        commitBindings()
-        if not on then setOpen(false) end
-    end)
-    action("standalone","Configurer les touches / menu independant","Fermer VISE ensuite pour voir le menu HUD.","standalone")
     page:add_toggle("gameui","Interaction native pres du feu","Controle par le jeu, sans raccourci manette.",B.gameUI,function(on)
         B.gameUI=on
         commitBindings()
     end)
     action("diagnostic","Diagnostic : GameUI et invitations","Ecrit les capacites et les modeles dans vise.log.","diagnostic")
     action("reset","Reinitialiser les touches","Remettre F9/F7/F8 et activer les raccourcis.","reset")
-    return bridge:sync(true)
 end
-local function nativeMenuTick(dt)
-    if not bridge or not page then return end
-    bridge:poll()
-    page:set_toggle("hotkeys",B.hotkeys)
+initOptions()
+local function refreshOptions()
+    page:set_toggle("lowPillow",B.lowPillow)
     page:set_toggle("highMat",B.highMat)
     page:set_toggle("oldBox",B.oldBox)
     page:set_toggle("radioEnabled",B.radio)
@@ -391,21 +418,6 @@ local function nativeMenuTick(dt)
     page:set_toggle("cinema",B.cinema)
     page:set_toggle("raised",B.raised)
     page:set_toggle("gameui",B.gameUI)
-    page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
-    syncElapsed=syncElapsed+math.min(math.max(dt,0),1)
-    if bridge:is_dirty() and syncElapsed>=0.25 then
-        syncElapsed=0
-        bridge:sync(false)
-    end
-end
-local nativeMenuOk,nativeMenuResult=pcall(initNativeMenu)
-if nativeMenuOk and nativeMenuResult then
-    log("Menu VISE enregistre : Extensions & Custom Menus > Leonida Campfire")
-else
-    bridge,page=nil,nil
-    -- Avoid locking the user out when the VISE extension is absent.
-    B.hotkeys=true
-    log("Menu VISE indisponible : menu independant et raccourcis actifs.")
 end
 local function valid(h) return h ~= nil and vise.native.handle_valid(h) end
 local function exists(h)
@@ -808,7 +820,7 @@ local function begin()
     if owns("bag") then
         -- A bedroll assembled from existing props. No native safehouse object.
         for _,piece in ipairs({{"bed","mint_yogamat_unrolled_01a",-3.20,0.65},
-            {"blanket","prop_am_blanket_fold_01a",-3.20,-0.10}}) do
+            {"blanket","prop_am_blanket_fold_01a",-3.20,-0.19}}) do
             local model=vise.mm3_64(piece[2])
             if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
                 if piece[1]=="bed" then
@@ -872,6 +884,24 @@ local function cameraEvent(value)
 end
 local function cameraStop(r)
     if r and r.camera then cameraEvent(false); r.camera=nil end
+end
+-- Move the folded blanket, never the player. Ignore standing or stale bone positions.
+local function fitPillow(r,dt)
+    local p=camp and camp.pillow
+    if not p or not r or not r.started or r.target~=camp.bed or r.fitted then return end
+    r.fitTime=(r.fitTime or 0)+dt
+    if r.fitTime<1.6 then return end
+    r.fitted=true
+    if not exists(p.handle) or not vise.native.resolve("PED::GET_PED_BONE_COORDS") then return end
+    local ok,x,y,z=pcall(vise.native.call,"PED::GET_PED_BONE_COORDS","h,i32,v3->v3",r.actor,0x5226,0,0,0)
+    local b=r.target
+    if not ok or type(x)~="number" or type(y)~="number" or type(z)~="number" then return end
+    local d=math.sqrt((x-b.x)^2+(y-b.y)^2)
+    if not (d>0.35 and d<1.30 and z>b.floor and z<b.floor+0.40) then return end
+    local height=b.floor+p.base-p.drop+math.min(0.03,math.max(-0.05,z-b.floor-0.14))
+    local moved=pcall(vise.native.call,"ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",
+        p.handle,x+0.06*(x-b.x)/d,y+0.06*(y-b.y)/d,height,false,false,false,0.0)
+    log("BED: ajustement coussin "..tostring(moved))
 end
 local function cameraTick(r,dt)
     if not B.cinema then cameraStop(r); return end
@@ -1127,7 +1157,7 @@ local function currentGeneration(ui)
 end
 local function uiError(reason)
     reason=tostring(reason or "sans detail")
-    if context.lastError~=reason then log("GAMEUI: "..reason.." ; menu VISE Extensions reste disponible."); context.lastError=reason end
+    if context.lastError~=reason then log("GAMEUI: "..reason.." ; utiliser les raccourcis directs."); context.lastError=reason end
     context.wait=1
 end
 closeContext=function(reason)
@@ -1199,6 +1229,7 @@ local function catalog(stage)
     end
     return {"Rayon camping"},{"show:list1"},"Leonida Outdoor Supply"
 end
+local chosenHours=6
 local function groupSpec(stage)
     if shop.site then return catalog(stage) end
     if stage=="talk" and rest and rest.shared then
@@ -1213,14 +1244,11 @@ local function groupSpec(stage)
         local who=rest.shared.name=="jason" and "Jason" or "Lucia"
         return {"Continuer","Profiter du calme","Se relever"},{"show:talk","show:cancel","cancel_rest"},
             who.." - "..answers[stage][rest.shared.round or 1]
-    elseif stage=="simple" then
-        return {"1 heure","3 heures","6 ou 8 heures","Retour"},{"simple:1","simple:3","show:simplelong","close"},"Sans animation"
-    elseif stage=="simplelong" then
-        return {"6 heures","8 heures","Retour"},{"simple:6","simple:8","show:simple"},"Sans animation"
-    elseif stage=="lying" then
-        return {"1 heure","3 heures","6 ou 8 heures","Retour"},{"nap:1","nap:3","show:lyinglong","show:cancel"}
-    elseif stage=="lyinglong" then
-        return {"6 heures","8 heures","Retour"},{"nap:6","nap:8","show:lying"}
+    elseif stage=="simple" or stage=="lying" or stage=="sleep" then
+        local prefix=stage=="lying" and "nap" or stage
+        local back=stage=="lying" and "show:cancel" or stage=="simple" and "close" or nearBed and "show:bed" or "show:root"
+        return {"Dormir "..chosenHours.." h","+ 1 h","- 1 h","Retour"},
+            {prefix..":"..chosenHours,"more","less",back}
     elseif stage=="bed" then
         return {"Se reposer","Consulter le telephone","Dormir","Retour"},{"pause:rest","pause:phone","show:sleep","close"}
     elseif stage=="social" and guest then
@@ -1230,10 +1258,6 @@ local function groupSpec(stage)
     elseif stage=="root" then
         return {"Dormir",guest and (guest.name=="jason" and "Avec Jason" or "Avec Lucia") or "Inviter", "Retirer le feu","Fermer"},
             {"show:sleep",guest and "show:social" or "show:invite","remove","close"}
-    elseif stage=="sleep" then
-        return {"1 heure","3 heures","6 ou 8 heures","Retour"},{"sleep:1","sleep:3","show:sleep_long","show:root"}
-    elseif stage=="sleep_long" then
-        return {"6 heures","8 heures","Durees courtes","Retour"},{"sleep:6","sleep:8","show:sleep","show:root"}
     elseif stage=="invite" then
         return {"Inviter Lucia","Inviter Jason","Fermer","Retour"},{"invite:lucia","invite:jason","close","show:root"}
     elseif stage=="cancel" then
@@ -1292,7 +1316,7 @@ local function contextTick(dt,allowed)
         return nil
     end
     local chatting=context.stage=="talk" or context.stage=="stay" or context.stage=="memory" or context.stage=="day"
-    local lying=context.stage=="lying" or context.stage=="lyinglong"
+    local lying=context.stage=="lying"
     if rest and desired=="cancel" and not (lying and rest.hash==LOUNGE and rest.phase=="pause") and context.stage~="cancel" and not (chatting and rest.shared) then
         closeContext("repos")
         context.stage="cancel"
@@ -1312,8 +1336,13 @@ local function contextTick(dt,allowed)
         end
         if ok and type(slot)=="number" and slot>=1 and slot<=#context.actions and slot==math.floor(slot) then
             local action=context.actions[slot]
+            local oldStage=context.stage
             context.id=nil; context.closing=false; context.stage="prompt"
             context.wait=0.35
+            if action=="more" or action=="less" then
+                chosenHours=(chosenHours+(action=="more" and 0 or -2))%12+1
+                context.stage=oldStage;context.wait=0.15;return nil
+            end
             if action:sub(1,5)=="show:" then context.stage=action:sub(6); return nil end
             if action=="close" then context.wait=1.5; return nil end
             return action
@@ -1353,7 +1382,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.15.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.16.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1392,12 +1421,7 @@ local function skipOptionalProp(c)
 end
 local function step(dt)
     noticeTime=math.max(0,noticeTime-dt)
-    local ok,err=pcall(nativeMenuTick,dt)
-    if not ok then
-        bridge,page=nil,nil
-        B.hotkeys=true
-        log("Menu VISE indisponible : "..tostring(err))
-    end
+    if menu.open then refreshOptions() end
     local action=pendingMenuAction
     pendingMenuAction=nil
     if not vise.native.available() then closeWheel(); nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
@@ -1408,7 +1432,10 @@ local function step(dt)
     spot=focus
     nearBed=spot~=nil and spot.key=="bed"
     if not action and not rest then
-        if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
+        local direct=not menu.open and not wheel and shortcut()
+        if direct=="settings" and menuSupported then setOpen(true)
+        elseif direct=="create" or direct=="remove" then action=direct
+        elseif menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
         else
             if menu.open then setOpen(false) end
             if B.hotkeys then
@@ -1416,6 +1443,7 @@ local function step(dt)
             end
         end
     end
+    if pendingMenuAction then action=pendingMenuAction;pendingMenuAction=nil end
     local okStore,site,actor=pcall(storeContext)
     if not okStore then site,actor=nil,nil end
     if site~=shop.site or actor~=shop.actor then
@@ -1465,7 +1493,7 @@ local function step(dt)
     end
     if action=="remember" then local ok,err=pcall(rememberLook); if not ok then log("LOOK: "..tostring(err)) end
     elseif action=="diagnostic" then diagnostics()
-    elseif action and action:match("^nap:[1368]$") then
+    elseif action and action:match("^nap:%d+$") and sleepHours[tonumber(action:sub(5))] then
         if rest and rest.phase=="pause" and rest.hash==LOUNGE and nearBed and rest.target==spot
             and canRest(spot) and scenarioIs(rest.actor,LOUNGE) then
             -- Continue the current pose without standing up or restarting the task.
@@ -1474,8 +1502,6 @@ local function step(dt)
             log("SLEEP: conserver la pose allongee.")
         end
     elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
-    elseif action=="standalone" then
-        if menuSupported then setOpen(true) else log("HUD indisponible.") end
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
@@ -1486,7 +1512,7 @@ local function step(dt)
     elseif action and not rest then
         local simple=action:match("^simple:(%d+)$")
         local hours=tonumber(simple or action:match("^sleep:(%d+)$"))
-        if hours==1 or hours==3 or hours==6 or hours==8 then beginRest(hours,simple~=nil) end
+        if hours and sleepHours[hours] then beginRest(hours,simple~=nil) end
     end
     local c = camp
     if not c then return end
@@ -1563,6 +1589,15 @@ local function step(dt)
             if p and (p.key=="bed" or p.key=="blanket") and vise.native.resolve("ENTITY::SET_ENTITY_COORDS_NO_OFFSET") then
                 local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",ent,true)
                 local lift=CFG.matLift+(B.highMat and 0.06 or 0)
+                if p.key=="blanket" then
+                    p.drop=CFG.pillowDrop+(B.lowPillow and 0.04 or 0)
+                    lift=c.bed.floor-p.floor-p.drop
+                    p.base=z-p.floor
+                    p.handle=ent;c.pillow=p
+                    if vise.native.resolve("ENTITY::SET_ENTITY_COLLISION") then
+                        vise.native.call("ENTITY::SET_ENTITY_COLLISION","h,b,b,b->",ent,false,true,false)
+                    end
+                end
                 local moved=pcall(vise.native.call,"ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",
                     ent,x,y,z+lift,false,false,false,0.0)
                 if moved then p.floor=p.floor+lift end
@@ -1618,15 +1653,13 @@ local function step(dt)
             log("RADIO: verification impossible "..tostring(err))
         end
         restTick(dt)
+        fitPillow(rest,dt)
         cameraTick(rest,dt)
         if guest then guestTick(dt) end
     end
 end
 local restoreCamp=false
 if vise.events and type(vise.events.on)=="function" then
-    pcall(vise.events.on,"leonida.camp.menu.v1",function(open)
-        if open==true and not rest and not pendingMenuAction then pendingMenuAction="standalone" end
-    end)
     pcall(vise.events.on,"vise.mods.restore_all",function() restoreCamp=true end)
 end
 vise.on_tick(function(dt)
@@ -1670,5 +1703,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.15.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.16.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
