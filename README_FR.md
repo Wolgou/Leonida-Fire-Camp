@@ -1,7 +1,7 @@
-# Leonida Campfire v0.5.0 — prototype expérimental
+# Leonida Campfire v0.6.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.5.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.6.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,29 +13,38 @@ L’archive comprend l’édition VISE v0.5.0, l’ASI x64 et son code source v0
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
+## Nouveau en v0.6.0 : interaction manette, animation et invités
+
+**Édition VISE Luau uniquement.** Installer le script comme indiqué ci-dessous. Le menu VISE et les raccourcis clavier restent disponibles.
+
+- Installer le camp, s'approcher à 3 m ou moins, à pied et au sec. Avec une manette connectée, le HUD propose **LB + D-pad bas (Xbox), L1 + flèche bas (PlayStation)**. Le menu contextuel propose dormir, inviter Lucia/Jason, renvoyer l'invité et retirer le feu. Flèches haut/bas pour naviguer, gauche/droite pour la durée, A/Croix pour confirmer, B/Cercle pour annuler. Il se ferme quand le joueur s'éloigne ou déconnecte la manette. L'overlay VISE doit être disponible. Le script ne bloque pas les boutons du jeu : les autres actions liées aux boutons peuvent aussi réagir.
+- **Sommeil animé :** scénario GTA VI `lying_ground_facedown_sleep` (0xCCB80502) en place, durée finie 6,5 s. Le script attend que le moteur confirme le scénario pendant 1 s avant le fondu, puis avance l'heure et essaie de terminer uniquement ce scénario. Si le scénario est refusé/interrompu ou que les conditions changent, l'heure ne change pas. Pas de lit, de transition sur mesure ni de sauvegarde.
+- **Inviter Lucia/Jason :** création suivie d'un PNJ temporaire avec l'identifiant de modèle `player_lucia` ou `player_jason`. Le jeu doit confirmer que le modèle est réellement streamable et de type ped, et exposer la création suivie. Un seul invité, uniquement l'autre personnage si le modèle du joueur est reconnu. Le PNJ apparaît à environ 2 m du feu, sur un sol sondé, et reçoit le scénario `sit_ground` (0x74A70E3A), 120 s maximum. Renvoyer l'invité, retirer le feu ou quitter le camp déclenche le nettoyage du seul handle qui a été créé. Pas de dialogue, de déplacement du véritable compagnon ni de modification des personnages persistants. Si le modèle ne correspond pas à un ped streamable ou le manager le refuse, l'invitation échoue. Si le moteur renvoie un acteur protégé, aucune animation/suppression n'est effectuée. L'identification et la disponibilité des modèles restent à vérifier en jeu.
+- Ces ajouts ne changent pas les prérequis de création suivie VISE. Aucun test dans GTA VI, ni animation, manette ou modèle affiché réellement.
+
 ## Nouveau en v0.5.0 : intégration directe à VISE
 
 Dans une installation VISE déjà fonctionnelle, copier uniquement `scripts/leonida_campfire.luau` dans le dossier `scripts` de VISE, en remplaçant l’ancienne copie. Le module officiel `scripts/lib/menu_bridge.luau` doit être présent (fourni par VISE). Ouvrir le menu VISE (F4 ou Insert selon sa configuration) > **Extensions & Custom Menus > Leonida Campfire**.
 
-Les commandes sont directement dans VISE : installer, retirer, dormir 1/3/6/8 h, activer/désactiver les raccourcis clavier, ouvrir le menu HUD indépendant pour configurer ses touches (fermer ensuite VISE), réinitialiser. Ctrl+Maj+F9 reste un accès de secours si le HUD est disponible. Les réglages sont persistants. Le menu indépendant F9 comprend lui aussi le sommeil.
+Les commandes sont directement dans VISE : installer, retirer, dormir 1/3/6/8 h, inviter Lucia/Jason temporairement, renvoyer l’invité, activer/désactiver les raccourcis clavier, ouvrir le menu HUD indépendant pour configurer ses touches (fermer ensuite VISE), réinitialiser. Ctrl+Maj+F9 reste un accès de secours si le HUD est disponible. Les réglages sont persistants. Le menu indépendant F9 comprend lui aussi le sommeil.
 
 Le script utilise `vise.menu.sync` et `poll_cmd` via le helper officiel, sans édition des fichiers VISE. Si l’API ou le helper manque, les raccourcis et le HUD indépendant restent actifs. Sur Bogdy 3.1.1 n'installer que l'édition VISE si VISE est déjà installé et fonctionne. Ne pas cumuler avec l'ASI Campfire.
 
 **Attention :** la présence du sous-menu ne garantit pas la création du feu. La variante VISE exige toujours les trois natives de création suivie (`VISE::_CREATE_OBJECT_TRACKED`, `_CREATE_RESULT`, `_CREATE_RELEASE`) documentées sur main. Les SDK/documents des tags 0.9.1/0.9.10 consultés ne les documentent pas. Le script détecte leur absence et refuse la création au lieu de créer des entités impossibles à nettoyer. Le menu peut donc apparaître sur ces versions sans que l'installation du feu fonctionne. Vérifier `vise.log`.
 
-Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après une temporisation de 0,5 s, si le joueur reste près du camp et hors cinématique. Le fondu est un HUD et nécessite un overlay fonctionnel (il peut être masqué par le menu VISE) ; sans HUD, l'heure avance sans fondu. Échap annule avant l'avance. Pas d'animation ni de sauvegarde automatique.
+Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation et un fondu de 0,5 s, si le joueur reste près du camp et hors cinématique. Le fondu est un HUD et nécessite un overlay fonctionnel (il peut être masqué par le menu VISE) ; sans HUD, l'heure avance sans fondu. Échap annule avant l'avance. Pas de sauvegarde automatique.
 
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. Cette fonction est aussi disponible dans l’édition VISE v0.5.0 ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. Cette fonction est aussi disponible dans l’édition VISE v0.6.0 ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.5.0, sommeil et menu VISE) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.6.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

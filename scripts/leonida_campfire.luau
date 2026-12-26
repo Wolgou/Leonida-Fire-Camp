@@ -1,4 +1,4 @@
--- Leonida Campfire 0.5.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.6.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -13,6 +13,18 @@ local CFG = {
 
 local camp = nil
 local rest = nil
+local padMenu={open=false,row=1}
+local nearCamp=false
+local guest=nil
+local SLEEP_HASH=0xCCB80502 -- lying_ground_facedown_sleep, VISE scenario catalogue
+local SIT_HASH=0x74A70E3A -- sit_ground
+local guestModels={lucia="player_lucia",jason="player_jason"}
+local function padPressed(k)
+    return vise.input.pad_just_pressed and vise.input.pad_just_pressed(k)
+end
+local function padHeld(k)
+    return vise.input.pad_is_down and vise.input.pad_is_down(k)
+end
 local sleepHours = {1,3,6,8}
 local sleepIndex = 3
 local pendingMenuAction = nil
@@ -137,15 +149,41 @@ local function menuHint()
     return "Fleches : naviguer | Entree : choisir | Echap : fermer"
 end
 -- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
+local function padRows()
+    return {"Dormir "..sleepHours[sleepIndex].." h  < >","Inviter Lucia (invite temporaire)",
+        "Inviter Jason (invite temporaire)","Renvoyer l'invite","Retirer le feu","Fermer"}
+end
 local function hud()
-    if not menu.open and not rest then return end
+    if not menu.open and not rest and not nearCamp then return end
     local w,h=vise.ui.viewport_size()
     if not w or not h or w<1 or h<1 then return end
     if rest then
-        local alpha=math.min(1,rest.elapsed/0.5)
-        if rest.phase=="in" then alpha=1-alpha end
-        vise.ui.draw_rect(0,0,w,h,0,0,0,alpha)
-        if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1) end
+        local alpha=rest.phase=="out" and math.min(1,rest.elapsed/0.5) or 0
+        if rest.phase=="in" then alpha=1-math.min(1,rest.elapsed/0.5) end
+        if alpha>0 then vise.ui.draw_rect(0,0,w,h,0,0,0,alpha) end
+        if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1)
+        elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,"Repos : B / Cercle pour annuler",1,1,1,1) end
+        return
+    end
+    if not menu.open then
+        if not padMenu.open then
+            if vise.input.pad_connected and vise.input.pad_connected() then
+                vise.ui.draw_rect(w*0.29,h*0.86,w*0.42,36,0.055,0.075,0.09,0.9)
+                vise.ui.draw_text(w*0.30,h*0.87,"Feu de camp : LB / L1 + Bas",1,0.78,0.48,1)
+            end
+            return
+        end
+        local rows=padRows()
+        local x,y,wid,hei=w*0.27,h*0.25,w*0.46,math.min(355,h*0.55)
+        vise.ui.draw_rect(x,y,wid,hei,0.055,0.075,0.09,0.97)
+        vise.ui.draw_text(x+14,y+12,"LEONIDA CAMPFIRE",1,0.68,0.35,1)
+        local rh=(hei-72)/#rows
+        for i,label in ipairs(rows) do
+            local ry=y+38+(i-1)*rh
+            if i==padMenu.row then vise.ui.draw_rect(x+6,ry,wid-12,rh-2,0.26,0.16,0.10,1) end
+            vise.ui.draw_text(x+14,ry+5,label,1,1,1,1)
+        end
+        vise.ui.draw_text(x+14,y+hei-26,"A / Croix : choisir | B / Cercle : fermer",0.85,0.88,0.9,1)
         return
     end
     local width=math.min(560,w*0.92)
@@ -187,6 +225,9 @@ local function initNativeMenu()
     for _,hours in ipairs(sleepHours) do
         action("sleep_"..hours,"Dormir "..hours.." h","A moins de 3 m du camp actif, a pied et au sec.","sleep:"..hours)
     end
+    action("invite_lucia","Inviter Lucia (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:lucia")
+    action("invite_jason","Inviter Jason (temporaire)","Cree une representation temporaire, sans modifier le personnage de l'histoire.","invite:jason")
+    action("dismiss","Renvoyer l'invite","Retire uniquement le PNJ cree par ce mod.","dismiss")
     page:add_toggle("hotkeys","Raccourcis clavier","Desactiver pour eviter les conflits. Ctrl+Maj+F9 reste disponible.",B.hotkeys,function(on)
         B.hotkeys=on
         commitBindings()
@@ -259,8 +300,11 @@ local function stopVisual(c)
         c.fx = nil
     end
 end
+local stopRest
 local function requestCleanup(reason)
-    rest=nil
+    if stopRest then stopRest() else rest=nil end
+    nearCamp=false; padMenu.open=false
+    if guest then guest.dismiss=true end
     if not camp then return end
     if camp.phase ~= "cleanup" then
         camp.phase = "cleanup"
@@ -279,15 +323,56 @@ local function poll(c)
     c.req = nil
     return true, status == 2 and valid(h)
 end
+local function guestTick(dt)
+    local g=guest
+    if not g then return true end
+    g.elapsed=g.elapsed+math.min(math.max(dt,0),1)
+    if g.req then
+        local status,h=vise.native.call("VISE::_CREATE_RESULT","u32->i32,h",g.req)
+        if status==1 then
+            if g.elapsed>CFG.spawnTimeout then g.dismiss=true end
+            return false
+        end
+        vise.native.call("VISE::_CREATE_RELEASE","u32->",g.req)
+        g.req=nil
+        if status~=2 or not valid(h) then guest=nil; log("Invitation refusee."); return true end
+        g.handle=h; g.elapsed=0
+        -- Never mutate or delete a playable/persistent story actor even if the host returns one.
+        if not exists(h) or h==player() or vise.native.call("PED::IS_PED_A_PLAYER","h->b",h)
+            or valid(vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",h)) then
+            guest=nil; log("Invitation abandonnee : acteur non garanti temporaire."); return true
+        end
+        if not g.dismiss and not unsuitable(h) then
+            vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SIT_HASH,120000,true,0,-1.0,false)
+            g.sitting=true
+            log("Invite temporaire installe : "..g.name)
+        else g.dismiss=true end
+    end
+    if g.handle then
+        if not exists(g.handle) then guest=nil; return true end
+        if g.handle==player() or vise.native.call("PED::IS_PED_A_PLAYER","h->b",g.handle)
+            or valid(vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",g.handle)) then
+            guest=nil; log("Invite devenu personnage protege : aucune suppression."); return true
+        end
+        if g.dismiss or unsuitable(g.handle) or g.elapsed>120 then
+            deleteOwned(g.handle)
+            if not exists(g.handle) then guest=nil; return true end
+            return false
+        end
+    end
+    return guest==nil
+end
 local function clean(c)
     stopVisual(c)
+    local guestDone=true
+    if guest then guest.dismiss=true; guestDone=guestTick(0) end
     -- If the player cancels while a spawn is pending, wait for the exact handle.
     local done = poll(c)
     for i = #c.entities,1,-1 do
         deleteOwned(c.entities[i])
         table.remove(c.entities,i)
     end
-    if not done then return end
+    if not done or not guestDone then return end
     if c.assetRequested then
         vise.native.call("STREAMING::REMOVE_NAMED_PTFX_ASSET", "u32->", c.asset)
         c.assetRequested = false
@@ -318,11 +403,9 @@ local function begin()
         models={pit,logs}, entities={}, index=1, asset=vise.joaat(CFG.asset), owner=h}
     log("Recherche d'un sol stable...")
 end
-local function canRest()
+local function canInteract()
     if not camp or camp.phase~="active" then return false end
-    if not vise.native.resolve("CLOCK::ADD_TO_CLOCK_TIME")
-        or not vise.native.resolve("CAMERA::IS_SCREEN_FADED_IN")
-        or not vise.native.resolve("ANIMSCENE::_IS_CUTSCENE_PLAYING") then return false end
+    if not vise.native.resolve("CAMERA::IS_SCREEN_FADED_IN") or not vise.native.resolve("ANIMSCENE::_IS_CUTSCENE_PLAYING") then return false end
     local h=player()
     if not h or h~=camp.owner or unsuitable(h) then return false end
     local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
@@ -330,27 +413,105 @@ local function canRest()
         and vise.native.call("CAMERA::IS_SCREEN_FADED_IN","->b")
         and not vise.native.call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b")
 end
+local function canRest()
+    return canInteract() and vise.native.resolve("CLOCK::ADD_TO_CLOCK_TIME")
+end
+local function scenarioIs(h,hash)
+    return exists(h) and vise.native.call("PED::IS_PED_USING_SCENARIO_HASH","h,u32->b",h,hash)
+end
+stopRest=function()
+    local r=rest
+    rest=nil
+    if not r or not r.actor or not vise.native.available() then return end
+    -- Clear only our exact scenario, and never during a cutscene or on another player.
+    pcall(function()
+        if player()==r.actor and not unsuitable(r.actor)
+            and not vise.native.call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b")
+            and scenarioIs(r.actor,SLEEP_HASH) then
+            vise.native.call("TASK::CLEAR_PED_TASKS","h,b->",r.actor,false)
+        end
+    end)
+end
 local function beginRest(hours)
     if rest then return end
     if not canRest() then log("Repos refuse : camp actif a moins de 3 m, a pied, hors cinematique et natives compatibles."); return end
-    rest={phase="out",elapsed=0,hours=hours}
-    setOpen(false)
+    for _,native in ipairs({"TASK::TASK_START_SCENARIO_IN_PLACE_HASH","PED::IS_PED_USING_SCENARIO_HASH","PED::IS_PED_USING_ANY_SCENARIO","TASK::CLEAR_PED_TASKS"}) do
+        if not vise.native.resolve(native) then log("Animation de repos indisponible."); return end
+    end
+    local h=player()
+    if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then log("Terminer l'animation actuelle avant le repos."); return end
+    -- Finite scenario means the game can recover even if the host unloads.
+    rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0}
+    vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SLEEP_HASH,6500,true,0,-1.0,false)
+    setOpen(false); padMenu.open=false
 end
 local function restTick(dt)
     if not rest then return end
-    if rest.phase=="out" and pressed("ESCAPE") then
-        rest.phase="in"; rest.elapsed=0.5-math.min(0.5,rest.elapsed); log("Repos annule.")
+    if rest.phase~="in" and (pressed("ESCAPE") or padPressed("B")) then
+        stopRest(); log("Repos annule."); return
+    end
+    local delta=math.min(math.max(dt,0),0.25)
+    rest.elapsed=rest.elapsed+delta
+    if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
+    if not canRest() then stopRest(); log("Repos annule : heure non modifiee."); return end
+    local playing=scenarioIs(rest.actor,SLEEP_HASH)
+    if rest.phase=="anim" then
+        if playing then rest.observed=rest.observed+delta else rest.observed=0 end
+        if rest.observed>=1 then rest.phase,rest.elapsed="out",0
+        elseif rest.elapsed>=3 then stopRest(); log("Animation refusee : heure non modifiee.") end
         return
     end
-    rest.elapsed=rest.elapsed+math.min(math.max(dt,0),0.25)
-    if rest.elapsed<0.5 then return end
-    if rest.phase=="out" then
-        if canRest() then
-            vise.native.call("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",rest.hours,0,0)
-            log("Repos termine : "..rest.hours.." h.")
-        else log("Repos annule : heure non modifiee.") end
-        rest.phase,rest.elapsed="in",0
-    else rest=nil end
+    if not playing then stopRest(); log("Animation interrompue : heure non modifiee."); return end
+    if rest.elapsed>=0.5 then
+        local hours=rest.hours
+        vise.native.call("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",hours,0,0)
+        stopRest()
+        rest={phase="in",elapsed=0}
+        log("Repos termine : "..hours.." h.")
+    end
+end
+local function invite(name)
+    if guest or rest or not guestModels[name] or not canInteract() then log("Invitation indisponible : un seul invite, camp proche et actif."); return end
+    for _,native in ipairs({"VISE::_CREATE_PED_TRACKED","STREAMING::IS_MODEL_A_PED","PED::IS_PED_A_PLAYER",
+        "PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","TASK::TASK_START_SCENARIO_IN_PLACE_HASH","ENTITY::GET_ENTITY_MODEL"}) do
+        if not vise.native.resolve(native) then log("Invitation : natives indisponibles."); return end
+    end
+    local model=vise.mm3_64(guestModels[name])
+    local h=player()
+    local own=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",h)
+    if type(own)~="string" or type(model)~="string" or own:lower()==model:lower() then log("Invitation : choisir l'autre personnage."); return end
+    if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model)
+        or not vise.native.call("STREAMING::IS_MODEL_A_PED","u64->b",model) then
+        log("Modele de l'invite non disponible : aucun changement de personnage."); return
+    end
+    -- Opposite side of the fire from player, no forced story-character spawn.
+    local px,py,pz=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+    local dx,dy=camp.x-px,camp.y-py
+    local length=math.sqrt(dx*dx+dy*dy)
+    if length<0.7 then log("Reculez du feu avant d'inviter."); return end
+    local x,y=camp.x+dx/length*2.0,camp.y+dy/length*2.0
+    local z=ground(x,y,camp.z)
+    if not z then log("Sol invite non disponible."); return end
+    local req=vise.native.call("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",model,x,y,z+0.1,0.0)
+    if not req or req==0 then log("Invitation refusee par VISE."); return end
+    guest={req=req,name=name,elapsed=0}
+end
+local function padInput()
+    if not nearCamp or not vise.input.pad_connected or not vise.input.pad_connected() then padMenu.open=false; return nil end
+    if not menuSupported or (vise.ui.available and not vise.ui.available()) then padMenu.open=false; return nil end
+    if not padMenu.open then
+        if padHeld("LB") and padPressed("DPAD_DOWN") then padMenu.open=true; padMenu.row=1; setOpen(false) end
+        return nil
+    end
+    if padPressed("B") then padMenu.open=false; return nil end
+    if padPressed("DPAD_UP") then padMenu.row=(padMenu.row+4)%6+1
+    elseif padPressed("DPAD_DOWN") then padMenu.row=padMenu.row%6+1
+    elseif padMenu.row==1 and padPressed("DPAD_LEFT") then sleepIndex=(sleepIndex+2)%4+1
+    elseif padMenu.row==1 and padPressed("DPAD_RIGHT") then sleepIndex=sleepIndex%4+1
+    elseif padPressed("A") then
+        padMenu.open=false
+        return ({"sleep:"..sleepHours[sleepIndex],"invite:lucia","invite:jason","dismiss","remove","close"})[padMenu.row]
+    end
 end
 local function step(dt)
     local ok,err=pcall(nativeMenuTick,dt)
@@ -361,7 +522,12 @@ local function step(dt)
     end
     local action=pendingMenuAction
     pendingMenuAction=nil
+    if not vise.native.available() then nearCamp=false; padMenu.open=false; stopRest(); return end
+    nearCamp=canInteract()
     if not action and not rest then
+        action=padInput()
+    end
+    if not action and not rest and not padMenu.open then
         if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
         else
             if menu.open then setOpen(false) end
@@ -373,9 +539,11 @@ local function step(dt)
     if action=="standalone" then
         if menuSupported then setOpen(true) else log("HUD indisponible.") end
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
-    if not vise.native.available() then rest=nil; return end
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
+    elseif action=="dismiss" and guest then guest.dismiss=true
+    elseif action=="invite:lucia" then invite("lucia")
+    elseif action=="invite:jason" then invite("jason")
     elseif action and not rest then
         local hours=tonumber(action:match("^sleep:(%d+)$"))
         if hours==1 or hours==3 or hours==6 or hours==8 then beginRest(hours) end
@@ -449,6 +617,7 @@ local function step(dt)
         vise.native.call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->",
             c.x,c.y,c.z+CFG.effectHeight,255,124,49,CFG.lightRange,CFG.lightIntensity*flicker)
         restTick(dt)
+        if guest then guestTick(dt) end
     end
 end
 vise.on_tick(function(dt)
@@ -466,8 +635,13 @@ vise.on_unload(function(reason)
         log("Arret hote : nettoyage natif non garanti. Utiliser "..B.removeKey.." avant de quitter.")
         return
     end
+    stopRest()
     local c = camp
     local ok, err = pcall(clean,c)
+    if guest and guest.req then
+        pcall(function() vise.native.call("VISE::_CREATE_RELEASE","u32->",guest.req) end)
+        log("Invitation encore en attente au rechargement : un invite peut subsister.")
+    end
     if c.req then
         -- No more ticks after unload; pending requests have no cancellation primitive.
         pcall(function() vise.native.call("VISE::_CREATE_RELEASE", "u32->", c.req) end)
@@ -475,5 +649,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.5.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.6.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD indisponible : raccourcis directs uniquement.") end

@@ -10,7 +10,7 @@ local function scenario(options)
     local function define(n, sig, f) natives[n]={sig,f} end
     local function yes() return true end
     local function no() return false end
-    m.clock=22; m.advances=0
+    m.clock=22; m.advances=0; m.scenarios={}; m.guestSpawns=0; m.padConnected=options.pad or false
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
@@ -18,6 +18,23 @@ local function scenario(options)
     end)
     define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
     define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
+    define("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",function(e,hash,ms)
+        assert(hash==0xCCB80502 or hash==0x74A70E3A); assert(ms>0)
+        if not options.animFail then m.scenarios[e]=hash end
+        m.animStarts=(m.animStarts or 0)+1
+    end)
+    define("PED::IS_PED_USING_SCENARIO_HASH","h,u32->b",function(e,hash) return m.scenarios[e]==hash end)
+    define("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",function(e) return m.scenarios[e]~=nil end)
+    define("TASK::CLEAR_PED_TASKS","h,b->",function(e) assert(e==h(1) and m.scenarios[e]==0xCCB80502); m.scenarios[e]=nil; m.animStops=(m.animStops or 0)+1 end)
+    define("ENTITY::GET_ENTITY_MODEL","h->u64",function() return "player_jason" end)
+    define("STREAMING::IS_MODEL_A_PED","u64->b",function(model) return model=="player_lucia" or model=="player_jason" end)
+    define("PED::IS_PED_A_PLAYER","h->b",function(e) return e==h(1) or options.protectedGuest==true end)
+    define("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",function() return nil end)
+    define("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",function(model,x,y,z,hdg)
+        assert(model=="player_lucia"); m.next=m.next+1; m.guestSpawns=m.guestSpawns+1
+        m.pending[m.next]={left=options.guestDelay or 1,handle=h(m.next+1)}
+        return m.next
+    end)
     define("ENTITY::DOES_ENTITY_EXIST","h->b",function(e) return e==h(1) or m.objects[e]~=nil end)
     define("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",function() return options.vehicle or false end)
     define("PED::IS_PED_DEAD_OR_DYING","h,b->b",no)
@@ -47,7 +64,7 @@ local function scenario(options)
     define("ENTITY::FREEZE_ENTITY_POSITION","h,b->",noop)
     define("ENTITY::DELETE_ENTITY","buf->",function(b)
         assert(b.handle~=h(1),"attempt to delete player"); assert(m.objects[b.handle],"unknown entity")
-        m.objects[b.handle]=nil; m.deletes=m.deletes+1
+        m.objects[b.handle]=nil; m.scenarios[b.handle]=nil; m.deletes=m.deletes+1
     end)
     define("GRAPHICS::USE_PARTICLE_FX_ASSET","i32->",noop)
     define("GRAPHICS::_START_PTFX_LOOPED_AT_COORD","i32,v3,v3,f32,b,b,b,b,i32->i32",function()
@@ -67,7 +84,9 @@ local function scenario(options)
         log=function(s) m.logs[#m.logs+1]=s end,
         on_tick=function(f) m.tick=f end, on_unload=function(f) m.unload=f end,
         joaat=function(s) return 3000000000 end, mm3_64=function(s) return s end,
-        input={just_pressed=function(k) return m.key==k end,is_down=function(k) return m.mods and (k=="CTRL" or k=="SHIFT") end},
+        input={just_pressed=function(k) return m.key==k end,is_down=function(k) return m.mods and (k=="CTRL" or k=="SHIFT") end,
+            pad_connected=function() return m.padConnected end,pad_is_down=function(k) return m.lb and k=="LB" end,
+            pad_just_pressed=function(k) return m.padKey==k end},
         native={available=yes, handle_valid=function(s) return type(s)=="string" and #s==16 end,
             resolve=function(n) if not options.incompatible and natives[n] then return "0x1234" end end,
             call=function(n,s,...)
@@ -93,6 +112,9 @@ local function scenario(options)
         for i=1,n do self.key=(i==1 and k or nil); self.tick(0.25); self.draws={}; if self.hud then self.hud() end; self.ticks=self.ticks+1 end
         self.key=nil
         for _,s in ipairs(self.logs) do assert(not s:find("Erreur native"),s) end
+    end
+    function m:pad(k,lb)
+        self.padKey=k; self.lb=lb; self:run(1); self.padKey=nil; self.lb=false
     end
     function m:empty() assert(next(self.objects)==nil and next(self.pending)==nil and not self.fx and not self.asset,"not empty") end
     return m
@@ -162,7 +184,7 @@ tests["invalid saved bindings repaired"]=function()
 end
 tests["standalone sleep"]=function()
     local m=scenario(); m:run(30,"F7"); m.py=1
-    m:run(1,"F9"); selectRow(m,7); m:run(6)
+    m:run(1,"F9"); selectRow(m,7); m:run(12)
     assert(m.advances==1 and m.clock==4 and m.fx)
 end
 if realMenuBridge then
@@ -210,6 +232,41 @@ if realMenuBridge then
         local m=scenario({viseMenu=true,noHud=true})
         m:click("create"); m:run(30); m.py=1; m:click("sleep_3"); m:run(10)
         assert(m.advances==1 and m.fx); m:click("remove"); m:run(5); m:empty()
+    end
+end
+tests["controller contextual interaction"]=function()
+    local m=scenario({pad=true}); m:pad("DPAD_DOWN",true); assert(#m.draws==0)
+    m:run(30,"F7"); m.py=1; m:run(1); assert(has(m,"LB / L1 + Bas"))
+    m:pad("DPAD_DOWN",true); assert(has(m,"Inviter Lucia"))
+    m:pad("DPAD_RIGHT"); m:pad("A"); m:run(10)
+    assert(m.advances==1 and m.clock==6 and m.animStarts==1 and m.animStops==1)
+    m:pad("DPAD_DOWN",true); m.py=12; m:run(1); assert(not has(m,"Inviter Lucia"))
+end
+tests["animation refusal prevents clock change"]=function()
+    local m=scenario({animFail=true}); m:run(30,"F7"); m.py=1
+    m:run(1,"F9"); selectRow(m,7); m:run(20); assert(m.advances==0 and m.animStarts==1)
+end
+tests["controller cancels sleep"]=function()
+    local m=scenario({pad=true}); m:run(30,"F7"); m.py=1; m:pad("DPAD_DOWN",true); m:pad("A")
+    m:pad("B"); m:run(20); assert(m.advances==0 and m.animStops==1)
+end
+if realMenuBridge then
+    tests["temporary guest invite and dismiss"]=function()
+        local m=scenario({viseMenu=true}); m:click("create"); m:run(30); m.py=1
+        m:click("invite_jason"); m:run(10); assert(m.guestSpawns==0)
+        m:click("invite_lucia"); m:run(10); assert(m.guestSpawns==1 and m.fx and m.animStarts==1)
+        m:click("invite_lucia"); m:run(5); assert(m.guestSpawns==1)
+        m:click("dismiss"); m:run(5); assert(m.deletes==1 and m.fx)
+        m:click("remove"); m:run(10); m:empty()
+    end
+    tests["late guest cleanup on removal"]=function()
+        local m=scenario({viseMenu=true,guestDelay=8}); m:click("create"); m:run(30); m.py=1
+        m:click("invite_lucia"); m:click("remove"); m:run(30); m:empty(); assert(m.deletes==3)
+    end
+    tests["protected guest never deleted"]=function()
+        local m=scenario({viseMenu=true,protectedGuest=true}); m:click("create"); m:run(30); m.py=1
+        m:click("invite_lucia"); m:run(8); assert(m.guestSpawns==1 and not m.animStarts)
+        m:click("remove"); m:run(8); assert(m.deletes==2) -- protected candidate untouched
     end
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)

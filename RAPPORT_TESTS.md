@@ -142,3 +142,9 @@ PASS 18/18
 - Tests supplémentaires : accès au sommeil depuis le HUD, inscription du vrai sous-menu, création/retrait via commandes, quatre durées, déduplication, restrictions et annulation, stockage des raccourcis, réinitialisation, commandes anciennes/étrangères, échec de synchronisation et repli HUD, fonctionnement sans HUD.
 - Reproduction : python tests/test_vise_menu.py /chemin/luau /chemin/VISE/scripts/lib/menu_bridge.luau.
 - Les autres éditions ne sont pas modifiées. Aucun test in-game : transport de commandes, affichage, comportement de l'heure et spawn effectif restent à valider sur VISE/Bogdy.
+
+## v0.6.0 — interaction manette, scénario de sommeil et invité
+- Compilation Luau 0.751 réussie ; validateur strict VISE : 71 noms, 0 erreur, 0 avertissement.
+- 27/27 scénarios dans le faux hôte sans extension et 37/37 avec le vrai menu_bridge de VISE main (les 27 sont inclus).
+- Nouveaux tests : contextualisation à proximité, navigation manette, annulation du sommeil, refus du scénario sans changement d'heure, invitation du modèle opposé, refus du même modèle, unicité et renvoi de l'invité, nettoyage après retour asynchrone tardif, refus de toucher un acteur protégé.
+- Le test simule la confirmation de l'animation et la création du PNJ ; aucun test matériel manette, moteur GTA VI, disponibilité visuelle des modèles ou scénario réellement joué. Versions ASI et ViceHook Lua inchangées.
