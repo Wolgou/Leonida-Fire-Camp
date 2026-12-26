@@ -1,4 +1,4 @@
-# Leonida Campfire v0.1.0 — prototype expérimental
+# Leonida Campfire v0.2.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
 Pas de binaire, de DLL, de fichier de jeu, d'installateur ou de désactivation antivirus dans cette archive.
@@ -38,7 +38,11 @@ VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux 
 4. Redémarrer et vérifier ViceHook.log. F7 et F8 comme ci-dessus.
 5. Les fonctions vh.spawn_object et vh.delete_entity appartiennent à ViceHook Lua ; aucun ViceLuau.asi supplémentaire n'est requis pour cette variante.
 
-Si F7 ou F8 est déjà affecté à un autre mod (freecam VISE par exemple), modifier createKey / removeKey dans CFG (VISE) ou C (ViceHook) **jeu fermé**. Le log et les commentaires utilisent les touches par défaut.
+## Touches personnalisables
+
+- ViceHook : ouvrir Main > Lua mods > Leonida Campfire, puis choisir les deux touches dans les réglages. Elles sont sauvegardées. Si les deux touches sont identiques, F7/F8 restent actifs jusqu’à correction.
+- VISE : ouvrir le menu overlay et utiliser les boutons Installer / Retirer pour parcourir les touches. Le bouton de réinitialisation remet F7/F8. Les choix sont conservés par vise.storage.
+- Choix : F1–F12, A–Z et NUMPAD0–9. Les raccourcis sont des touches simples. Éviter les conflits avec les autres mods.
 
 ## Réglages
 En début de chaque fichier : modèles, effet/dictionnaire PTFX, distance, hauteur et taille de l'effet, portée/intensité de la lumière. Pour la taille du foyer, les modèles sont des noms trouvés dans le catalogue ViceHook ; aucune géométrie n'est fournie. Leur aspect, l'origine du pivot et leur chargement réel dépendent de la version des assets. Si le foyer flotte ou si le feu est décalé, essayer une autre variante du catalogue (par exemple prop_am_firepit_03a) ou changer effectHeight après avoir retiré le camp.

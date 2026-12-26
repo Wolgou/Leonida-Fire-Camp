@@ -54,6 +54,7 @@ local function scenario(options)
     env.buffer={create=function(n) return {} end, readf32=function(b,i) return b[i] end,
         fromstring=function(s) return {handle=s} end}
     env.vise={
+        storage={get=function(k) return options.bindings and options.bindings[k] end},
         log=function(s) m.logs[#m.logs+1]=s end,
         on_tick=function(f) m.tick=f end, on_unload=function(f) m.unload=f end,
         joaat=function(s) return 3000000000 end, mm3_64=function(s) return s end,
@@ -92,6 +93,7 @@ tests["spawn refusal"]=function() local m=scenario({refuseSpawn=true}); m:run(30
 tests["effect failure rollback"]=function() local m=scenario({noFx=true}); m:run(30,"F7"); m:empty(); assert(m.deletes==2) end
 tests["incompatible loader"]=function() local m=scenario({incompatible=true}); m:run(30,"F7"); m:empty(); assert(m.next==0) end
 tests["timeout followed by late completion"]=function() local m=scenario({delay=60}); m:run(100,"F7"); m:empty(); assert(m.deletes==1) end
+tests["custom bindings"]=function() local m=scenario({bindings={createKey="F9",removeKey="F10"}}); m:run(30,"F7"); assert(m.next==0); m:run(30,"F9"); assert(m.fx); m:run(5,"F10"); m:empty() end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end
 print(("PASS %d/%d"):format(#names,#names))

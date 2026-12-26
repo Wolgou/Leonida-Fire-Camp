@@ -8,6 +8,18 @@ local C = {
 local camp, errorShown
 local N=vh.native
 local function say(s) vh.log("[Campfire] "..s) end
+local keys={}
+for n=1,12 do keys[#keys+1]="F"..n end
+for n=65,90 do keys[#keys+1]=string.char(n) end
+for n=0,9 do keys[#keys+1]="NUMPAD"..n end
+local settings=vh.settings and vh.settings({
+    {key="createKey",label="Installer le camp",default="F7",options=keys},
+    {key="removeKey",label="Retirer le camp",default="F8",options=keys}
+}) or C
+local function bindings()
+    if settings.createKey==settings.removeKey then return "F7","F8" end
+    return settings.createKey,settings.removeKey
+end
 local function v(x,y,z) return {x=x,y=y,z=z} end
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 local function now() return N("MISC::GET_GAME_TIMER") end
@@ -49,8 +61,9 @@ local function begin()
     say("Recherche d'un sol stable...")
 end
 local function step()
-    if vh.key_pressed(C.removeKey) then clear(); return end
-    if vh.key_pressed(C.createKey) and not camp then begin() end
+    local createKey,removeKey=bindings()
+    if vh.key_pressed(removeKey) then clear(); return end
+    if vh.key_pressed(createKey) and not camp then begin() end
     if not camp then return end
     local c=camp
     local h=N("PLAYER::PLAYER_PED_ID")
@@ -85,7 +98,7 @@ local function step()
             v(c.p.x,c.p.y,c.p.z+C.effectHeight),v(0,0,0),C.effectScale,false,false,false,false,0)
         if not fx or fx==0 or fx==-1 then clear(); return end
         c.fx,c.phase,c.started=fx,"active",now()
-        say("Feu allume. F8 pour eteindre.")
+        say("Feu allume. "..removeKey.." pour eteindre.")
     elseif c.phase=="active" then
         if not N("GRAPHICS::DOES_PARTICLE_FX_LOOPED_EXIST",c.fx) then clear(); return end
         for _,e in ipairs(c.objects) do if not N("ENTITY::DOES_ENTITY_EXIST",e) then clear(); return end end
@@ -104,4 +117,4 @@ vh.on_frame(function()
     else errorShown=false end
 end)
 vh.on_unload(function() pcall(clear) end)
-say("v0.1.0 charge | F7 installer | F8 retirer | solo")
+say("v0.2.0 charge | touches configurables | solo")

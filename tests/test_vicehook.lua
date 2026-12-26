@@ -27,6 +27,7 @@ local function new(opt)
     }
     local env=setmetatable({},{__index=_G})
     env.vh={
+        settings=function() return opt.bindings or {createKey="F7",removeKey="F8"} end,
         native=function(name,...) return assert(n[name],tostring(name))(...) end,
         log=function(s) m.logs[#m.logs+1]=s end,
         key_pressed=function(k) return m.key==k end,
@@ -56,4 +57,5 @@ m=new(); m:run("F7",10); m.unload(); m:empty(); print("PASS unload")
 for _,k in ipairs({"car","ground","asset","fx","model","spawn"}) do
     m=new({[k]=true}); m:run("F7",50); m:empty(); print("PASS failure "..k)
 end
-print("PASS 9/9")
+m=new({bindings={createKey="F9",removeKey="F10"}}); m:run("F7",10); assert(m.count==0); m:run("F9",10); assert(m.fx); m:run("F10",2); m:empty(); print("PASS custom bindings")
+print("PASS 10/10")

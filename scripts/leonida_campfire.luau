@@ -15,6 +15,40 @@ local CFG = {
 local camp = nil
 local warned = false
 local function log(msg) vise.log("[Campfire] " .. msg) end
+-- Keyboard settings persisted by VISE; menu uses a list of supported keys.
+local keys = {"F7","F8"}
+for n=1,12 do if n~=7 and n~=8 then table.insert(keys,"F"..n) end end
+for n=65,90 do table.insert(keys,string.char(n)) end
+for n=0,9 do table.insert(keys,"NUMPAD"..n) end
+local function allowed(k) for _,v in ipairs(keys) do if v==k then return true end end return false end
+if vise.storage then
+    local a,b=vise.storage.get("createKey"),vise.storage.get("removeKey")
+    if allowed(a) and allowed(b) and a~=b then CFG.createKey,CFG.removeKey=a,b end
+end
+local function nextKey(k,other)
+    local idx=1
+    for i,v in ipairs(keys) do if v==k then idx=i end end
+    repeat idx=idx%#keys+1 until keys[idx]~=other
+    return keys[idx]
+end
+if vise.ui and vise.ui.on_menu then
+    vise.ui.on_menu(function()
+        local changed=false
+        if vise.ui.button("Installer : "..CFG.createKey.." (suivante)") then
+            CFG.createKey=nextKey(CFG.createKey,CFG.removeKey); changed=true
+        end
+        if vise.ui.button("Retirer : "..CFG.removeKey.." (suivante)") then
+            CFG.removeKey=nextKey(CFG.removeKey,CFG.createKey); changed=true
+        end
+        if vise.ui.button("Touches par defaut (F7/F8)") then
+            CFG.createKey,CFG.removeKey="F7","F8"; changed=true
+        end
+        if changed and vise.storage then
+            vise.storage.set("createKey",CFG.createKey)
+            vise.storage.set("removeKey",CFG.removeKey)
+        end
+    end)
+end
 local function valid(h) return h ~= nil and vise.native.handle_valid(h) end
 local function exists(h)
     return valid(h) and vise.native.call("ENTITY::DOES_ENTITY_EXIST", "h->b", h)
@@ -118,7 +152,7 @@ local function begin()
 end
 local function step(dt)
     if not vise.native.available() then return end
-    if vise.input.just_pressed(CFG.removeKey) then requestCleanup("F8")
+    if vise.input.just_pressed(CFG.removeKey) then requestCleanup(CFG.removeKey)
     elseif vise.input.just_pressed(CFG.createKey) and not camp then begin() end
     local c = camp
     if not c then return end
@@ -177,7 +211,7 @@ local function step(dt)
             c.x,c.y,c.z+CFG.effectHeight,0,0,0,CFG.effectScale,false,false,false,false,0)
         if not fx or fx == 0 or fx == -1 then requestCleanup("PTFX refuse"); return end
         c.fx,c.phase,c.elapsed = fx,"active",0
-        log("Feu allume. F8 pour eteindre.")
+        log("Feu allume. "..CFG.removeKey.." pour eteindre.")
     elseif c.phase == "active" then
         for _, ent in ipairs(c.entities) do
             if not exists(ent) then requestCleanup("objet disparu"); return end
@@ -214,4 +248,4 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.1.0 charge | F7 installer | F8 retirer | solo")
+log("v0.2.0 charge | "..CFG.createKey.." installer | "..CFG.removeKey.." retirer | solo")
