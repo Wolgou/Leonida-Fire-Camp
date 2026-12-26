@@ -1,9 +1,10 @@
-# Leonida Campfire v0.2.0 — prototype expérimental
+# Leonida Campfire v0.3.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
 Pas de binaire, de DLL, de fichier de jeu, d'installateur ou de désactivation antivirus dans cette archive.
 
 ## Fonctionnement
+* F9 : ouvre ou ferme le menu indépendant (touche modifiable).
 * F7 : prépare un camp à environ trois mètres devant le joueur, à pied.
 * Le sol et la pente sont sondés aux deux points, avec attente du chargement des collisions.
 * Le foyer (prop_am_firepit_01a) et le tas de bûches (prop_am_firewood_pile_01a) sont créés séparément et immobilisés après placement au sol.
@@ -28,27 +29,45 @@ VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux 
 2. Partir d'une installation VISE déjà fonctionnelle, comprenant vise-luau.asi.
 3. Copier uniquement le fichier scripts/leonida_campfire.luau de cette archive dans le scripts_dir configuré dans vise.ini (par défaut : scripts/ à la racine du dossier runner VISE).
 4. Démarrer en histoire hors ligne, consulter vise.log pour le message [Campfire].
-5. Se rendre sur un terrain plat, sec, ouvert, loin des PNJ et véhicules. F7, attendre le message « Feu allume », puis F8.
+5. Se rendre sur un terrain plat, sec, ouvert, loin des PNJ et véhicules. F9 pour le menu, ou F7 pour installer directement, puis F8 pour retirer (touches par défaut).
 6. Si le log affiche « API de creation suivie/PTFX indisponible », la version n'expose pas les extensions nécessaires : arrêter le test au lieu d'appeler directement les natives asynchrones.
 
 ### B — ViceHook (Lua natif)
 1. Vérifier la version >= 0.31.0, et que le chargeur Lua de ViceHook fonctionne.
 2. Dans le dossier mods utilisé par ViceHook (celui qui contient ses plugins), copier le dossier entier vicehook/scripts/leonida_campfire dans scripts/.
 3. Vérifier que les fichiers se trouvent à <mods>/scripts/leonida_campfire/main.lua et manifest.ini.
-4. Redémarrer et vérifier ViceHook.log. F7 et F8 comme ci-dessus.
+4. Redémarrer et vérifier ViceHook.log. F9, F7 et F8 comme ci-dessus.
 5. Les fonctions vh.spawn_object et vh.delete_entity appartiennent à ViceHook Lua ; aucun ViceLuau.asi supplémentaire n'est requis pour cette variante.
 
-## Touches personnalisables
+## Menu indépendant et touches personnalisables (v0.3.0)
 
-- ViceHook : ouvrir Main > Lua mods > Leonida Campfire, puis choisir les deux touches dans les réglages. Elles sont sauvegardées. Si les deux touches sont identiques, F7/F8 restent actifs jusqu’à correction.
-- VISE : ouvrir le menu overlay et utiliser les boutons Installer / Retirer pour parcourir les touches. Le bouton de réinitialisation remet F7/F8. Les choix sont conservés par vise.storage.
-- Choix : F1–F12, A–Z et NUMPAD0–9. Les raccourcis sont des touches simples. Éviter les conflits avec les autres mods.
+**F9** ouvre ou ferme le menu Leonida Campfire directement dans le jeu, sans ouvrir ViceMenu ni le trainer VISE. Les deux éditions présentent les mêmes commandes :
+
+| Commande | Utilisation |
+|---|---|
+| F9 (par défaut) | Ouvrir / fermer |
+| Flèches haut / bas | Naviguer entre les lignes |
+| Entrée | Exécuter l'action ou commencer la capture d'une touche |
+| Échap | Annuler une capture ou fermer le menu |
+| Ctrl + Maj + F9 | Accès de secours fixe, même après modification de la touche d'ouverture |
+
+Pour changer une touche, sélectionner « Ouvrir / fermer », « Installer (raccourci) » ou « Retirer (raccourci) », appuyer sur Entrée, puis sur la nouvelle touche. Les doublons sont refusés. Les raccourcis modifiés sont enregistrés pour les prochaines sessions. Le bouton « Réinitialiser les touches » remet F9 / F7 / F8. La capture n'accepte que des touches simples : F1–F24, A–Z, chiffres 0–9, NUMPAD0–9, Page Up, Page Down, Home et End (74 options). Les anciennes touches de la v0.2 sont reprises si valides. Si F9 était une action existante, la touche d'ouverture est choisie parmi les alternatives libres (Page Up en priorité).
+
+Les actions de création et de retrait sont disponibles dans le menu et par leurs raccourcis lorsque le menu est fermé. Le menu ne suspend pas la gestion du camp.
+
+**Conflits externes** : certains runners (VIctory, VODKA, larp) utilisent déjà F9 et d'autres touches de fonction. Choisir Page Up (PAGEUP) ou une autre touche libre si nécessaire. Le mod empêche ses propres doublons mais ne peut pas empêcher un autre mod de réagir à une touche. ViceHook bloque les entrées clavier du jeu pendant l'affichage du menu. Pour VISE, aucune API publique de blocage clavier équivalente n'est utilisée : les entrées peuvent aussi atteindre le jeu. Éviter de configurer le menu en conduisant.
+
+### Si le menu ne s'affiche pas
+- VISE : activer le HUD/overlay DX12 du chargeur (enable_overlay = true dans vise.ini). Ce menu utilise le HUD toujours actif, pas le menu du trainer. Le fonctionnement du rendu dépend de la build VISE et de son overlay.
+- ViceHook : garder le HUD de ViceMenu actif. L'édition nécessite le runtime Lua natif et ses fonctions vh.draw.
+- Sans HUD disponible, les raccourcis directs restent utilisables. La touche de secours réouvre le menu si son HUD est actif.
+- Les réglages sont dans le stockage du script : .data/leonida_campfire.json sous le dossier scripts VISE, ou store.json dans le dossier du mod ViceHook. Lorsque le jeu est fermé, sauvegarder ce fichier puis le renommer pour revenir aux réglages par défaut (ne pas toucher aux autres mods). Le mod enregistre les trois touches sous la clé bindings.
 
 ## Réglages
 En début de chaque fichier : modèles, effet/dictionnaire PTFX, distance, hauteur et taille de l'effet, portée/intensité de la lumière. Pour la taille du foyer, les modèles sont des noms trouvés dans le catalogue ViceHook ; aucune géométrie n'est fournie. Leur aspect, l'origine du pivot et leur chargement réel dépendent de la version des assets. Si le foyer flotte ou si le feu est décalé, essayer une autre variante du catalogue (par exemple prop_am_firepit_03a) ou changer effectHeight après avoir retiré le camp.
 
 ## Désinstallation
-F8, attendre « Camp nettoye », puis fermer le jeu et retirer uniquement les fichiers installés. Ne pas supprimer les autres mods. Pour VISE, F8 pendant un spawn asynchrone laisse le script attendre le handle exact avant de supprimer l'objet. Ne pas recharger le script à ce moment : si le chargeur disparaît avant le retour, le dernier objet peut subsister. Les natives ne sont pas garanties durant l'arrêt du processus. Si un objet persiste, recharger une sauvegarde propre. Le mod n'écrit pas dans les sauvegardes.
+Utiliser la touche de retrait configurée (F8 par défaut), attendre « Camp nettoye », puis fermer le jeu et retirer uniquement les fichiers installés. Ne pas supprimer les autres mods. Pour VISE, retirer le camp pendant un spawn asynchrone laisse le script attendre le handle exact avant de supprimer l'objet. Ne pas recharger le script à ce moment : si le chargeur disparaît avant le retour, le dernier objet peut subsister. Les natives ne sont pas garanties durant l'arrêt du processus. Si un objet persiste, recharger une sauvegarde propre. Le mod n'écrit pas dans les sauvegardes.
 
 ## Limites — à lire avant d'essayer
 **Aucun test dans GTA VI.** Le nom de l'effet est bien présent dans un catalogue GTA VI et les signatures sont recoupées avec les sources, mais sa capacité à rendre une flamme visible à la position demandée sur cette build reste expérimentale. Un signalement public Kerosene indique que plusieurs tentatives de rendu de feu/particules n'ont pas abouti sur 1.0.2.1. Le mod peut donc afficher le foyer et la lumière sans flammes visibles, ou annuler la création si le dictionnaire/effet est refusé. Un handle valide ne prouve pas qu'un effet est rendu. Les modèles et leur échelle n'ont pas été visualisés en jeu. Les tests hors jeu ne valident ni la sécurité d'un appel natif dans le moteur ni son rendu. Le mod refuse les fortes pentes et l'eau détectée par les entités ; ce n'est pas un système complet de détection d'obstacles/eau. Sauvegarder avant le test.

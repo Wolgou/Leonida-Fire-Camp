@@ -3,7 +3,7 @@
 local source = arg[1] or "scripts/leonida_campfire.luau"
 local function scenario(options)
     options = options or {}
-    local m = {key=nil, logs={}, calls={}, objects={}, pending={}, next=0,
+    local m = {saved=options.saved or {}, draws={}, mods=false, key=nil, logs={}, calls={}, objects={}, pending={}, next=0,
         px=0, py=0, pz=10, fx=false, asset=false, ticks=0, deletes=0}
     local function h(n) return string.rep(string.char(n),16) end
     local natives = {}
@@ -54,11 +54,14 @@ local function scenario(options)
     env.buffer={create=function(n) return {} end, readf32=function(b,i) return b[i] end,
         fromstring=function(s) return {handle=s} end}
     env.vise={
-        storage={get=function(k) return options.bindings and options.bindings[k] end},
+        storage={get=function(k) return m.saved[k] or (options.bindings and options.bindings[k]) end,
+                 set=function(k,v) if options.saveFail then return false end; m.saved[k]=v; return true end},
+        ui=not options.noHud and {available=yes, on_hud=function(f) m.hud=f end, viewport_size=function() return 1920,1080 end,
+            draw_rect=noop, draw_text=function(x,y,t) m.draws[#m.draws+1]=t end} or nil,
         log=function(s) m.logs[#m.logs+1]=s end,
         on_tick=function(f) m.tick=f end, on_unload=function(f) m.unload=f end,
         joaat=function(s) return 3000000000 end, mm3_64=function(s) return s end,
-        input={just_pressed=function(k) return m.key==k end},
+        input={just_pressed=function(k) return m.key==k end,is_down=function(k) return m.mods and (k=="CTRL" or k=="SHIFT") end},
         native={available=yes, handle_valid=function(s) return type(s)=="string" and #s==16 end,
             resolve=function(n) if not options.incompatible and natives[n] then return "0x1234" end end,
             call=function(n,s,...)
@@ -68,7 +71,7 @@ local function scenario(options)
     }
     assert(loadfile(source,"t",env))()
     function m:run(n,k)
-        for i=1,n do self.key=(i==1 and k or nil); self.tick(0.25); self.ticks=self.ticks+1 end
+        for i=1,n do self.key=(i==1 and k or nil); self.tick(0.25); self.draws={}; if self.hud then self.hud() end; self.ticks=self.ticks+1 end
         self.key=nil
         for _,s in ipairs(self.logs) do assert(not s:find("Erreur native"),s) end
     end
@@ -94,6 +97,50 @@ tests["effect failure rollback"]=function() local m=scenario({noFx=true}); m:run
 tests["incompatible loader"]=function() local m=scenario({incompatible=true}); m:run(30,"F7"); m:empty(); assert(m.next==0) end
 tests["timeout followed by late completion"]=function() local m=scenario({delay=60}); m:run(100,"F7"); m:empty(); assert(m.deletes==1) end
 tests["custom bindings"]=function() local m=scenario({bindings={createKey="F9",removeKey="F10"}}); m:run(30,"F7"); assert(m.next==0); m:run(30,"F9"); assert(m.fx); m:run(5,"F10"); m:empty() end
+local function has(m,t) for _,v in ipairs(m.draws) do if v:find(t,1,true) then return true end end return false end
+local function selectRow(m,n)
+    for i=2,n do m:run(1,"DOWN") end
+    m:run(1,"ENTER")
+end
+tests["standalone menu actions"]=function()
+    local m=scenario(); m:run(1,"F9"); assert(has(m,"LEONIDA CAMPFIRE"))
+    m:run(1,"F7"); assert(m.next==0 and has(m,"LEONIDA CAMPFIRE"))
+    m:run(30,"ENTER"); assert(m.fx and #m.draws==0)
+    m:run(1,"F9"); selectRow(m,2); m:run(10); m:empty()
+end
+tests["menu rebind and reload"]=function()
+    local m=scenario(); m:run(1,"F9"); selectRow(m,3); assert(has(m,"Appuyer"))
+    m:run(1,"F7"); assert(has(m,"deja utilisee") and not m.saved.bindings)
+    m:run(1,"PAGEUP"); assert(m.saved.bindings.menuKey=="PAGEUP"); m:run(1,"PAGEUP"); assert(#m.draws==0)
+    local n=scenario({saved=m.saved}); n:run(1,"F9"); assert(#n.draws==0)
+    n:run(1,"PAGEUP"); assert(has(n,"LEONIDA CAMPFIRE"))
+end
+tests["capture cancel, recovery and reset"]=function()
+    local m=scenario({saved={bindings={createKey="F7",removeKey="F8",menuKey="PAGEUP"}}})
+    m.mods=true; m:run(1,"F9"); m.mods=false; assert(has(m,"Acces de secours"))
+    selectRow(m,3); m:run(1,"ESCAPE"); assert(has(m,"annulee") and m.saved.bindings.menuKey=="PAGEUP")
+    for j=1,3 do m:run(1,"DOWN") end
+    m:run(1,"ENTER"); assert(m.saved.bindings.menuKey=="F9")
+    m:run(1,"ESCAPE"); assert(#m.draws==0)
+end
+tests["automatic cleanup while menu open"]=function()
+    local m=scenario(); m:run(30,"F7"); assert(m.fx); m:run(1,"F9"); m.px=100; m:run(5); m:empty(); assert(has(m,"LEONIDA CAMPFIRE"))
+end
+tests["HUD unavailable direct keys"]=function()
+    local m=scenario({noHud=true}); m:run(30,"F7"); assert(m.fx); m:run(5,"F8"); m:empty()
+end
+tests["create and remove key rebinding"]=function()
+    local m=scenario(); m:run(1,"F9"); selectRow(m,4); m:run(1,"K"); assert(m.saved.bindings.createKey=="K")
+    m:run(1,"DOWN"); m:run(1,"ENTER"); m:run(1,"L"); assert(m.saved.bindings.removeKey=="L")
+    m:run(1,"ESCAPE"); m:run(30,"F7"); assert(m.next==0); m:run(30,"K"); assert(m.fx); m:run(5,"L"); m:empty()
+end
+tests["failed persistence reported"]=function()
+    local m=scenario({saveFail=true}); m:run(1,"F9"); selectRow(m,3); m:run(1,"PAGEUP"); assert(has(m,"Sauvegarde impossible")); m:run(1,"PAGEUP"); assert(#m.draws==0)
+end
+tests["invalid saved bindings repaired"]=function()
+    local m=scenario({saved={bindings={createKey="F9",removeKey="F9",menuKey="UNKNOWN"}}})
+    m:run(30,"F9"); assert(m.fx); m:run(1,"PAGEUP"); assert(has(m,"LEONIDA CAMPFIRE")); m:run(1,"ESCAPE"); m:run(5,"F8"); m:empty()
+end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end
 print(("PASS %d/%d"):format(#names,#names))

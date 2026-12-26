@@ -1,7 +1,7 @@
 -- Lua 5.3+ mock of the ViceHook Lua interface.
 local source=arg[1] or "vicehook/scripts/leonida_campfire/main.lua"
 local function new(opt)
-    opt=opt or {}; local m={t=0,objects={},count=0,fx=false,asset=false,logs={},px=0}
+    opt=opt or {}; local m={saved=opt.saved or {}, draws={}, mods=false,t=0,objects={},count=0,fx=false,asset=false,logs={},px=0}
     local function yes() return true end
     local function no() return false end
     local function noop() end
@@ -27,7 +27,11 @@ local function new(opt)
     }
     local env=setmetatable({},{__index=_G})
     env.vh={
-        settings=function() return opt.bindings or {createKey="F7",removeKey="F8"} end,
+        store={get=function(k) return m.saved[k] or (k=="settings" and opt.bindings or nil) end,
+               set=function(k,v) if opt.saveFail then error("disk") end; m.saved[k]=v end},
+        draw=not opt.noHud and {rect=noop,text=function(t) m.draws[#m.draws+1]=t end} or nil,
+        block_input=function(k) assert(k=="keyboard"); m.blocked=true end,
+        key_down=function(k) return m.mods and (k=="0x11" or k=="0x10") end,
         native=function(name,...) return assert(n[name],tostring(name))(...) end,
         log=function(s) m.logs[#m.logs+1]=s end,
         key_pressed=function(k) return m.key==k end,
@@ -44,7 +48,7 @@ local function new(opt)
     }
     assert(loadfile(source,"t",env))()
     function m:run(k,nframes)
-        for i=1,nframes do self.t=self.t+250; self.key=i==1 and k or nil; self.frame() end
+        for i=1,nframes do self.t=self.t+250; self.key=i==1 and k or nil; self.draws={}; self.blocked=false; self.frame() end
         self.key=nil
         for _,s in ipairs(self.logs) do assert(not s:find("Erreur :"),s) end
     end
@@ -58,4 +62,32 @@ for _,k in ipairs({"car","ground","asset","fx","model","spawn"}) do
     m=new({[k]=true}); m:run("F7",50); m:empty(); print("PASS failure "..k)
 end
 m=new({bindings={createKey="F9",removeKey="F10"}}); m:run("F7",10); assert(m.count==0); m:run("F9",10); assert(m.fx); m:run("F10",2); m:empty(); print("PASS custom bindings")
-print("PASS 10/10")
+local function has(m,t) for _,v in ipairs(m.draws) do if v:find(t,1,true) then return true end end return false end
+local function selectRow(m,n)
+    for i=2,n do m:run("DOWN",1) end
+    m:run("ENTER",1)
+end
+m=new(); m:run("F9",1); assert(has(m,"LEONIDA CAMPFIRE") and m.blocked)
+m:run("F7",1); assert(m.count==0 and has(m,"LEONIDA CAMPFIRE"))
+m:run("ENTER",10); assert(m.fx and #m.draws==0)
+m:run("F9",1); selectRow(m,2); m:empty(); print("PASS standalone menu actions")
+m=new(); m:run("F9",1); selectRow(m,3); assert(has(m,"Appuyer"))
+m:run("F7",1); assert(has(m,"deja utilisee") and not m.saved.bindings)
+m:run("PAGEUP",1); assert(m.saved.bindings.menuKey=="PAGEUP"); m:run("PAGEUP",1); assert(#m.draws==0)
+local saved=m.saved; m=new({saved=saved}); m:run("F9",1); assert(#m.draws==0)
+m:run("PAGEUP",1); assert(has(m,"LEONIDA CAMPFIRE")); print("PASS menu rebind and reload")
+m=new({saved={bindings={createKey="F7",removeKey="F8",menuKey="PAGEUP"}}})
+m.mods=true; m:run("F9",1); m.mods=false; assert(has(m,"Acces de secours"))
+selectRow(m,3); m:run("ESCAPE",1); assert(has(m,"annulee") and m.saved.bindings.menuKey=="PAGEUP")
+for j=1,3 do m:run("DOWN",1) end
+m:run("ENTER",1); assert(m.saved.bindings.menuKey=="F9")
+m:run("ESCAPE",1); assert(#m.draws==0); print("PASS capture cancel, recovery and reset")
+m=new(); m:run("F7",10); assert(m.fx); m:run("F9",1); m.px=100; m:run(nil,2); m:empty(); assert(has(m,"LEONIDA CAMPFIRE")); print("PASS automatic cleanup while menu open")
+m=new({noHud=true}); m:run("F7",10); assert(m.fx); m:run("F8",2); m:empty(); print("PASS HUD unavailable direct keys")
+m=new(); m:run("F9",1); selectRow(m,4); m:run("K",1); assert(m.saved.bindings.createKey=="K")
+m:run("DOWN",1); m:run("ENTER",1); m:run("L",1); assert(m.saved.bindings.removeKey=="L")
+m:run("ESCAPE",1); m:run("F7",10); assert(m.count==0); m:run("K",10); assert(m.fx); m:run("L",2); m:empty(); print("PASS create and remove key rebinding")
+m=new({saveFail=true}); m:run("F9",1); selectRow(m,3); m:run("PAGEUP",1); assert(has(m,"Sauvegarde impossible")); m:run("PAGEUP",1); assert(#m.draws==0); print("PASS failed persistence reported")
+m=new({saved={bindings={createKey="F9",removeKey="F9",menuKey="UNKNOWN"}}}); m:run("F9",10); assert(m.fx)
+m:run("PAGEUP",1); assert(has(m,"LEONIDA CAMPFIRE")); m:run("ESCAPE",1); m:run("F8",2); m:empty(); print("PASS invalid saved bindings repaired")
+print("PASS 18/18")

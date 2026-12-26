@@ -41,3 +41,10 @@ Notation VISE (le pont Lua natif ViceHook utilise des tables Vector3 et des enti
 | GRAPHICS::DRAW_LIGHT_WITH_RANGE | v3,i32,i32,i32,f32,f32-> | en-tête |
 
 Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur toutes les versions. Les valeurs sémantiques non documentées du démarrage PTFX sont expérimentales (flags false, dernier int 0). Le code source original du mod n'embarque pas les dépôts ni leurs assets.
+
+## Menu indépendant v0.3.0
+
+- [ViceHook — formes et texte HUD](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-drawing.md) : vh.draw.rect, vh.draw.text, vh.on_frame.
+- [ViceHook — clavier, blocage et conflits](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-keys-and-frames.md) : vh.key_pressed, vh.key_down, vh.block_input. F9 peut être utilisé par certains runners.
+- [ViceHook — stockage persistant](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-settings-and-files.md) : vh.store.get / set.
+- [VISE — types Luau](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) : vise.ui.on_hud, viewport_size, draw_rect, draw_text, vise.input.just_pressed, is_down, vise.storage.get / set. Le rendu HUD est séparé du trainer.

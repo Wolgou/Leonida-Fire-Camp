@@ -1,7 +1,6 @@
--- Leonida Campfire 0.1.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.3.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
-    createKey = "F7", removeKey = "F8",
     distance = 3.0, cleanupDistance = 70.0,
     groundTimeout = 2.5, assetTimeout = 8.0, spawnTimeout = 12.0,
     maxSlope = 0.85, maxGroundDelta = 2.0,
@@ -15,40 +14,146 @@ local CFG = {
 local camp = nil
 local warned = false
 local function log(msg) vise.log("[Campfire] " .. msg) end
--- Keyboard settings persisted by VISE; menu uses a list of supported keys.
-local keys = {"F7","F8"}
-for n=1,12 do if n~=7 and n~=8 then table.insert(keys,"F"..n) end end
-for n=65,90 do table.insert(keys,string.char(n)) end
-for n=0,9 do table.insert(keys,"NUMPAD"..n) end
-local function allowed(k) for _,v in ipairs(keys) do if v==k then return true end end return false end
-if vise.storage then
-    local a,b=vise.storage.get("createKey"),vise.storage.get("removeKey")
-    if allowed(a) and allowed(b) and a~=b then CFG.createKey,CFG.removeKey=a,b end
+local pressed=vise.input.just_pressed
+local function recoveryHeld()
+    return vise.input.is_down and vise.input.is_down("CTRL") and vise.input.is_down("SHIFT")
 end
-local function nextKey(k,other)
-    local idx=1
-    for i,v in ipairs(keys) do if v==k then idx=i end end
-    repeat idx=idx%#keys+1 until keys[idx]~=other
-    return keys[idx]
-end
-if vise.ui and vise.ui.on_menu then
-    vise.ui.on_menu(function()
-        local changed=false
-        if vise.ui.button("Installer : "..CFG.createKey.." (suivante)") then
-            CFG.createKey=nextKey(CFG.createKey,CFG.removeKey); changed=true
-        end
-        if vise.ui.button("Retirer : "..CFG.removeKey.." (suivante)") then
-            CFG.removeKey=nextKey(CFG.removeKey,CFG.createKey); changed=true
-        end
-        if vise.ui.button("Touches par defaut (F7/F8)") then
-            CFG.createKey,CFG.removeKey="F7","F8"; changed=true
-        end
-        if changed and vise.storage then
-            vise.storage.set("createKey",CFG.createKey)
-            vise.storage.set("removeKey",CFG.removeKey)
-        end
+local function readSaved()
+    if not vise.storage then return nil end
+    local ok,s=pcall(function()
+        local value=vise.storage.get("bindings")
+        if type(value)=="table" then return value end
+        return {createKey=vise.storage.get("createKey"),removeKey=vise.storage.get("removeKey")}
     end)
+    if ok then return s end
 end
+local function saveBindings(value)
+    if not vise.storage then return false end
+    return vise.storage.set("bindings",value)
+end
+-- Standalone keyboard-driven menu. Both editions embed the same controller.
+-- F9 is the default; Ctrl+Shift+F9 is a fixed recovery shortcut.
+local keys, allowed = {}, {}
+local function add(k) keys[#keys+1]=k; allowed[k]=true end
+for n=1,24 do add("F"..n) end
+for n=65,90 do add(string.char(n)) end
+for n=0,9 do add(tostring(n)); add("NUMPAD"..n) end
+for _,k in ipairs({"PAGEUP","PAGEDOWN","HOME","END"}) do add(k) end
+local function readBindings(saved)
+    saved=type(saved)=="table" and saved or {}
+    local used={}
+    local function pick(value,default)
+        if allowed[value] and not used[value] then used[value]=true; return value end
+        if not used[default] then used[default]=true; return default end
+        for _,k in ipairs({"PAGEUP","PAGEDOWN","F7","F8","F9"}) do
+            if not used[k] then used[k]=true; return k end
+        end
+    end
+    -- Preserve old create/remove choices when migrating from 0.2.
+    local a=pick(saved.createKey,"F7")
+    local b=pick(saved.removeKey,"F8")
+    local c=pick(saved.menuKey,"F9")
+    return {createKey=a,removeKey=b,menuKey=c}
+end
+local B=readBindings(readSaved())
+local menu={open=false,row=1,capture=nil,message=""}
+local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
+local function commitBindings()
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey})
+    menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
+end
+local function setOpen(open)
+    menu.open=open
+    menu.capture=nil
+    menu.message=""
+    if open then menu.row=1 end
+end
+local function selectKey(k)
+    for _,field in ipairs({"menuKey","createKey","removeKey"}) do
+        if field~=menu.capture and B[field]==k then
+            menu.message="Touche deja utilisee. Choisir une autre."
+            return
+        end
+    end
+    B[menu.capture]=k
+    menu.capture=nil
+    commitBindings()
+end
+-- Returns a game action, if any. Input is sampled only on the game tick.
+-- Never stop camp lifecycle processing merely because the menu is open.
+local function menuInput()
+    if recoveryHeld() and pressed("F9") then
+        setOpen(true)
+        menu.message="Acces de secours."
+        return nil
+    end
+    if not menu.open then
+        if pressed(B.menuKey) then setOpen(true)
+        elseif pressed(B.removeKey) then return "remove"
+        elseif pressed(B.createKey) then return "create" end
+        return nil
+    end
+    if menu.capture then
+        if pressed("ESCAPE") then menu.capture=nil; menu.message="Modification annulee."; return nil end
+        for _,k in ipairs(keys) do
+            if pressed(k) then selectKey(k); return nil end
+        end
+        return nil
+    end
+    if pressed(B.menuKey) or pressed("ESCAPE") then setOpen(false); return nil end
+    if pressed("UP") then menu.row=(menu.row+5)%7+1
+    elseif pressed("DOWN") then menu.row=menu.row%7+1
+    elseif pressed("ENTER") then
+        if menu.row==1 then setOpen(false); return "create"
+        elseif menu.row==2 then setOpen(false); return "remove"
+        elseif fields[menu.row] then menu.capture=fields[menu.row]; menu.message=""
+        elseif menu.row==6 then B=readBindings(nil); commitBindings()
+        elseif menu.row==7 then setOpen(false) end
+    end
+    return nil
+end
+local function menuRows()
+    return {
+        "Installer le feu",
+        "Retirer le feu",
+        "Ouvrir / fermer    ["..B.menuKey.."]",
+        "Installer (raccourci)    ["..B.createKey.."]",
+        "Retirer (raccourci)    ["..B.removeKey.."]",
+        "Reinitialiser les touches",
+        "Fermer le menu",
+    }
+end
+local function menuHint()
+    if menu.capture then return "Appuyer sur une touche | Echap : annuler" end
+    return "Fleches : naviguer | Entree : choisir | Echap : fermer"
+end
+-- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
+local function hud()
+    if not menu.open then return end
+    local w,h=vise.ui.viewport_size()
+    if not w or not h or w<1 or h<1 then return end
+    local width=math.min(560,w*0.92)
+    local height=math.min(430,h*0.9)
+    local x,y=(w-width)/2,(h-height)/2
+    local pad=math.min(18,width*0.035)
+    local rowH=(height-110)/7
+    if rowH<16 then return end
+    local function rect(a,b,c,d,r,g,bl,alpha) vise.ui.draw_rect(a,b,c,d,r,g,bl,alpha) end
+    local function text(a,b,s,r,g,bl) vise.ui.draw_text(a,b,s,r,g,bl,1) end
+    rect(x,y,width,height,0.055,0.075,0.09,0.96)
+    rect(x,y,width,4,0.98,0.50,0.22,1)
+    text(x+pad,y+14,"LEONIDA CAMPFIRE",1,0.68,0.35)
+    text(x+pad,y+36,camp and ("Camp : "..camp.phase) or "Camp : inactif",0.76,0.83,0.86)
+    for i,label in ipairs(menuRows()) do
+        local ry=y+58+(i-1)*rowH
+        if menu.row==i then rect(x+pad/2,ry,width-pad,rowH-3,0.26,0.16,0.10,1) end
+        text(x+pad,ry+math.max(2,(rowH-16)/2),(menu.row==i and "> " or "  ")..label,1,1,1)
+    end
+    text(x+pad,y+height-44,menuHint(),0.85,0.88,0.9)
+    text(x+pad,y+height-23,menu.message~="" and menu.message or "Secours : Ctrl + Maj + F9",1,0.68,0.35)
+end
+local menuSupported=vise.ui and vise.ui.on_hud and vise.ui.viewport_size and vise.ui.draw_rect and vise.ui.draw_text
+if menuSupported then vise.ui.on_hud(hud) end
 local function valid(h) return h ~= nil and vise.native.handle_valid(h) end
 local function exists(h)
     return valid(h) and vise.native.call("ENTITY::DOES_ENTITY_EXIST", "h->b", h)
@@ -151,9 +256,15 @@ local function begin()
     log("Recherche d'un sol stable...")
 end
 local function step(dt)
+    local action
+    if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
+    else
+        if menu.open then setOpen(false) end
+        if pressed(B.removeKey) then action="remove" elseif pressed(B.createKey) then action="create" end
+    end
     if not vise.native.available() then return end
-    if vise.input.just_pressed(CFG.removeKey) then requestCleanup(CFG.removeKey)
-    elseif vise.input.just_pressed(CFG.createKey) and not camp then begin() end
+    if action=="remove" then requestCleanup(B.removeKey)
+    elseif action=="create" and not camp then begin() end
     local c = camp
     if not c then return end
     if c.phase == "cleanup" then clean(c); return end
@@ -211,7 +322,7 @@ local function step(dt)
             c.x,c.y,c.z+CFG.effectHeight,0,0,0,CFG.effectScale,false,false,false,false,0)
         if not fx or fx == 0 or fx == -1 then requestCleanup("PTFX refuse"); return end
         c.fx,c.phase,c.elapsed = fx,"active",0
-        log("Feu allume. "..CFG.removeKey.." pour eteindre.")
+        log("Feu allume. "..B.removeKey.." pour eteindre.")
     elseif c.phase == "active" then
         for _, ent in ipairs(c.entities) do
             if not exists(ent) then requestCleanup("objet disparu"); return end
@@ -236,7 +347,7 @@ end)
 vise.on_unload(function(reason)
     if not camp then return end
     if reason == "shutdown" or not vise.native.available() then
-        log("Arret hote : nettoyage natif non garanti. Utiliser F8 avant de quitter.")
+        log("Arret hote : nettoyage natif non garanti. Utiliser "..B.removeKey.." avant de quitter.")
         return
     end
     local c = camp
@@ -248,4 +359,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.2.0 charge | "..CFG.createKey.." installer | "..CFG.removeKey.." retirer | solo")
+log("v0.3.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+if not menuSupported then log("HUD indisponible : raccourcis directs uniquement.") end

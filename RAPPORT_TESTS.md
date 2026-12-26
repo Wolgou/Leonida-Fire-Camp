@@ -78,3 +78,53 @@ PASS failure spawn
 PASS custom bindings
 PASS 10/10
 \`\`\`
+
+## v0.3.0 — menu HUD indépendant et raccourci modifiable
+
+Validation hors jeu : Luau compilé (0.751), vérification stricte VISE réussie. 41 scénarios simulés (23 VISE, 18 ViceHook). Les tests chargent le code réel avec des interfaces simulées, vérifient le rendu via enregistrement des appels HUD, la navigation et la sauvegarde/relecture des touches. Ils ne valident pas le rendu ou les conflits input en jeu.
+~~~
+OK: scanned 1 .luau file(s) (36 native name(s), 0 64-bit hash(es)) - 0 error(s), 0 warning(s) [strict]
+PASS HUD unavailable direct keys
+PASS automatic cleanup while menu open
+PASS bad slope
+PASS cancel pending
+PASS capture cancel, recovery and reset
+PASS create / F8 / duplicate F7
+PASS create and remove key rebinding
+PASS custom bindings
+PASS distance cleanup
+PASS effect failure rollback
+PASS failed persistence reported
+PASS incompatible loader
+PASS invalid saved bindings repaired
+PASS menu rebind and reload
+PASS missing asset timeout
+PASS missing ground
+PASS missing model
+PASS reload active
+PASS second spawn failure rollback
+PASS spawn refusal
+PASS standalone menu actions
+PASS timeout followed by late completion
+PASS vehicle refusal
+PASS 23/23
+PASS create duplicate F7 and F8
+PASS distance
+PASS unload
+PASS failure car
+PASS failure ground
+PASS failure asset
+PASS failure fx
+PASS failure model
+PASS failure spawn
+PASS custom bindings
+PASS standalone menu actions
+PASS menu rebind and reload
+PASS capture cancel, recovery and reset
+PASS automatic cleanup while menu open
+PASS HUD unavailable direct keys
+PASS create and remove key rebinding
+PASS failed persistence reported
+PASS invalid saved bindings repaired
+PASS 18/18
+~~~
