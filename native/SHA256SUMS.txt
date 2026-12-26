@@ -1,0 +1,1 @@
+fc8aeee9a3529b9561eb0e6c403eef4cc64d75139af80a5a243f427ff6d7178b  bin/LeonidaCampfire.asi

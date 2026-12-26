@@ -1,22 +1,18 @@
 # Leonida Campfire
 
-Experimental GTA VI single-player campfire mod for ViceHook and VISE (build 1.0.2.1).
+Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.3.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.3.0.zip)**
+**[Download v0.4.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.4.0.zip)**
 
-## Standalone in-game menu
+## v0.4.0 — native ASI and sleep
+- New standalone Windows x64 ASI targeting ViceHook and designed to coexist with Kerosene. No Lua runtime needed.
+- Place a campfire and logs on the ground, with particle effects and flickering light.
+- Sleep near an active camp: select 1, 3, 6 or 8 in-game hours, fade to black, advance game time. No character animation or automatic saving.
+- F9 standalone menu; F7 create, F8 remove. All three customizable with 74 key choices. Ctrl+Shift+F9 recovery shortcut.
+- Automatic owned-entity cleanup.
 
-- **F9** opens or closes the campfire menu directly on the HUD.
-- **Up / Down** selects a row, **Enter** activates it, and **Escape** closes the menu or cancels rebinding.
-- Place or remove the campfire from the menu, or use **F7 / F8** by default.
-- Select the menu, place, or remove shortcut and press any supported key. 74 choices (F1–F24, A–Z, digits, numpad and Page Up/Down, Home/End). Settings persist, duplicate bindings are rejected, and defaults can be restored.
-- Fixed recovery shortcut: **Ctrl + Shift + F9**. If F9 conflicts with your runner, rebind it to Page Up or another unused key.
-- ViceHook uses native Lua HUD drawing; VISE requires an enabled compatible HUD overlay. VISE does not block game keyboard inputs while the menu is open.
+For Kerosene, install only native/bin/LeonidaCampfire.asi following the [ASI installation guide](native/README.md). Do not combine editions. The older VISE Luau and ViceHook Lua editions (v0.3.0) remain included without sleep. See the [French guide](README_FR.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
 
-Choose one edition. ViceHook 0.31.0+ uses native Lua; VISE requires tracked object creation extensions. See [French guide](README_FR.md), [test report](RAPPORT_TESTS.md) and [technical sources](SOURCES.md).
+57 simulated scenarios passed (16 ASI controller + 41 legacy scripts). Windows x64 binary compiled; **not tested in GTA VI or with Kerosene**. Rendering and game integration remain experimental. Offline story mode only.
 
-## Status
-
-41 simulated tests passed; the menu, rendering and game integration have not been tested inside GTA VI. Flame rendering and loader compatibility remain experimental. Offline story mode only.
-
-Previous archives: [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).
+Previous archives: [v0.3.0](Leonida_Campfire_v0.3.0.zip) · [v0.2.0](Leonida_Campfire_v0.2.0.zip) · [v0.1.0](Leonida_Campfire_v0.1.0.zip).

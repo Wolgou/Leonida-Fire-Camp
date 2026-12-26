@@ -1,7 +1,7 @@
-# Leonida Campfire v0.3.0 — prototype expérimental
+# Leonida Campfire v0.4.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-Pas de binaire, de DLL, de fichier de jeu, d'installateur ou de désactivation antivirus dans cette archive.
+L'archive comprend le nouveau plugin ASI x64, son code source et les deux anciennes éditions script v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,10 +13,16 @@ Pas de binaire, de DLL, de fichier de jeu, d'installateur ou de désactivation a
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
+## Nouveau en v0.4.0 : édition native ASI et sommeil
+**Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
+
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. Cette nouvelle fonction est réservée à l'édition ASI ; les variantes Lua/Luau restent en v0.3.0.
+
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
+| ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
 | VISE | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 

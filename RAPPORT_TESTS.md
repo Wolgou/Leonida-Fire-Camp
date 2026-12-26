@@ -128,3 +128,10 @@ PASS failed persistence reported
 PASS invalid saved bindings repaired
 PASS 18/18
 ~~~
+
+## v0.4.0 — nouveau plugin ASI
+- Compilation Windows x64 LLVM-MinGW (20261215) réussie, -Werror, -shared -static. PE32+ DLL x86-64. Imports système : KERNEL32.dll, msvcrt.dll. Exports ViceHook chargés dynamiquement ; SHA-256 dans native/SHA256SUMS.txt.
+- Contrôleur C++ testé avec faux moteur sous Linux : 16/16 scénarios avec AddressSanitizer et UndefinedBehaviorSanitizer ; LeakSanitizer désactivé car incompatible avec le traceur de l'environnement.
+- Scénarios : création/retrait, absence du camp, 6 h et minuit, quatre durées, distance, véhicule/eau, restrictions d'horloge/cinématique, annulation, nouvelle vérification avant changement d'heure, mort pendant repos, déchargement, échec partiel de création, réessai de suppression refusée, capture/conflits/persistance/secours, build incompatible et échec d'avance de l'heure.
+- Régression Lua/Luau : 23/23 VISE, 18/18 ViceHook Lua (inchangés v0.3.0).
+- Aucun lancement du plugin sous Windows, ni chargement GTA VI / Kerosene. Les tests simulent les natives, pas le moteur. Le rendu du feu, le fondu, l'heure, la compatibilité effective et les interactions avec d'autres plugins restent à vérifier en jeu.

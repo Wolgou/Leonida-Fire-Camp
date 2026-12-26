@@ -48,3 +48,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 - [ViceHook — clavier, blocage et conflits](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-keys-and-frames.md) : vh.key_pressed, vh.key_down, vh.block_input. F9 peut être utilisé par certains runners.
 - [ViceHook — stockage persistant](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/lua-settings-and-files.md) : vh.store.get / set.
 - [VISE — types Luau](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) : vise.ui.on_hud, viewport_size, draw_rect, draw_text, vise.input.just_pressed, is_down, vise.storage.get / set. Le rendu HUD est séparé du trainer.
+
+## v0.4.0 — ASI natif et sommeil
+- [SDK ViceHook main.h](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/main.h), [types.h](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/types.h), [nativecaller.h](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/nativecaller.h) : exports, structures de 16 octets, scriptWait, clavier, dessin, spawnObject, unloadHandlerRegister.
+- [Index VISE](https://github.com/letilav0/VISE/blob/main/site/data/natives-index.json) : CLOCK::ADD_TO_CLOCK_TIME 0x88FE2CC95483DAE3, trois i32 (h, min, s), retour void ; CAM::IS_SCREEN_FADED_IN 0x0430B50DC8065BD9, sans argument, BOOL ; _IS_CUTSCENE_PLAYING 0x5729033625EDA6F2, sans argument, BOOL (nom SDK ViceHook VI_IS_CUTSCENE_ACTIVE). Vérification par hash avant appel.
+- [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) : toolchain de compilation x64 utilisée.
