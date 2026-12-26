@@ -1,15 +1,21 @@
-# Leonida Campfire v0.17.1 — prototype expérimental
+# Leonida Campfire v0.18.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
 Le dépôt conserve les anciennes éditions autonomes et le code source. Le ZIP Kerosene reste en v0.15.0. Aucun chargeur fourni.
 
-## Changement en v0.17.1
+## Coucher et téléphone • v0.18.0
 
-Maintenir le stick gauche enfoncé (L3 sur PlayStation, LS sur Xbox) puis appuyer sur **←** sur la croix directionnelle pour installer le camp. L’ancien raccourci vers le haut est désactivé. Depuis la v0.17.0, remplacer uniquement `scripts/leonida_campfire.luau` jeu fermé. La cuisine utilise les provisions du mod. Elle ne prélève aucune prise de pêche ou de chasse dans le jeu.
+**Mise à jour indispensable pour les mouvements de caméra.** Fermer le jeu et remplacer `scripts/leonida_campfire.luau` et `plugins/Leonida_camera.asi` dans les dossiers VISE correspondants. Ne pas installer rvcamp.dll pour ce mod. La caméra requiert VISE ABI 1.10. Sans l’extension caméra, les interactions du tapis fonctionnent avec la vue habituelle.
+
+1. Installer le camp avec L3 + ← ou F7. Il faut posséder le sac du magasin pour voir le tapis.
+2. Choisir **Utiliser le couchage → Se reposer**. La caméra se rapproche pendant le coucher. Sélectionner **Telephone** pour demander la pose allongée avec le portable et un cadrage rapproché. **Ranger le telephone** revient au repos. On peut aussi démarrer directement par **Consulter le telephone**.
+3. Depuis les deux poses, choisir **Dormir**, régler la durée et confirmer. L’heure de réveil affichée entre parenthèses est une estimation lors de la sélection, si la lecture de l’horloge est disponible. La pose change puis la caméra prend du recul pour cadrer le camp. Après cinq secondes de sommeil confirmé, le mod applique le fondu, avance l’heure et rend la caméra au jeu. Un changement de pose peut être visible selon la version. Échap ou la commande contextuelle permet d’annuler avant le saut d’heure.
+4. Si un mur ou un arbre masque le tapis, choisir un emplacement dégagé ou désactiver **Caméra de repos** dans Équipement et options.
+
+Cette mise en scène originale reprend le principe de [Sleeping Around – RV Camper](https://github.com/sjackp/sleeping-around-rv-camper) de sjackp, dont les sources ne sont pas publiques. Les poses sont des scénarios du jeu. Le téléphone montre une animation, sans applications interactives. La cinématique des résidences, le bonus de repos et le rétablissement de la fatigue ne sont pas intégrés. Aucun essai dans GTA VI.
 
 ## Cuisine au feu et couchage • v0.17.0
 
-Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ranger et recréer le camp. Le module caméra facultatif reste en v0.16.0. Pour les versions plus anciennes, suivre aussi les instructions de mise à jour des deux fichiers ci-dessous.
 
 1. Ouvrir F9 ou LS / L3 + →, puis **Équipement et options → GPS : magasin de camping**. Au magasin, ouvrir **Provisions**. Le lot de trois légumes coûte 6 $ et celui de deux poissons 10 $ en argent du jeu. Ils ne font pas partie du kit de camping.
 2. Debout près du feu ou de la chaise, sélectionner **Cuisiner**. Choisir **Légumes grillés** (deux légumes) ou **Papillote** (un poisson et un légume). Le réchaud est facultatif. Rester à moins de 3 m pendant quatre secondes. La cuisson utilise un compteur, sans animation de gril. Annuler ou quitter la zone conserve les ingrédients.
@@ -19,9 +25,9 @@ Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ran
 
 **Herbe.** Le mod demande au jeu d’activer la collision du tapis. Le coussin reste sans collision pour laisser la tête se poser. La végétation peut traverser les objets, même solides. Dans les herbes hautes, activer **Équipement et options → Couchage surélevé**, puis ranger et recréer le camp. La surélévation totale demandée passe de 10 à 22 cm. Désactiver cette option sur sol nu si le tapis flotte.
 
-## Commandes directes • édition VISE 0.17.1
+## Commandes directes • édition VISE 0.18.0
 
-Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour une version antérieure à la v0.16.0, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
+Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour mettre à jour, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
 
 | Action | Clavier par défaut | Xbox / PlayStation |
 |---|---|---|
@@ -88,7 +94,7 @@ Le sac à 35 $ est déployé à 3,20 m à gauche et 65 cm au-delà du feu, à en
 
 **Sans animation** lance directement ce repos minuté. Le délai de 2 s puis le fondu de 0,5 s permettent d’annuler avant le saut d’heure. Sortir de la zone ou entrer en cinématique annule aussi le repos. Si les deux modèles de tapis sont refusés, utiliser **Dormir** depuis le feu avec le sac en inventaire. Les lignes POSE, BED et SLEEP de vise.log permettent de distinguer les échecs.
 
-- **Se reposer** demande une pose allongée sur le dos. Une fois allongé, sélectionner **Dormir** puis la durée pour garder la pose sans se relever.
+- **Se reposer** demande une pose allongée sur le dos. Une fois allongé, sélectionner **Dormir** puis la durée pour passer à la pose de sommeil.
 - **Consulter le telephone** lance le scénario de téléphone en position allongée. Le défilement dépend de l’animation. Aucun fil interactif ne s’ouvre.
 - **Dormir** propose de 1 à 12 h et le délai avant changement d’heure.
 - **Se relever** ou Échap termine la pause. La pause et le téléphone durent au maximum 90 s sans saut d’heure. Le temps normal du jeu continue.
@@ -163,14 +169,14 @@ L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le mot
 ## Édition native ASI v0.4.0 et sommeil
 **Ancienne édition autonome sans page Kerosene :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.17.1 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.18.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.17.1, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.18.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

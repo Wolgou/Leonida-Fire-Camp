@@ -54,6 +54,10 @@ local function scenario(options)
     end
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
+    if options.showTime then
+        define("CLOCK::GET_CLOCK_HOURS","->i32",function() return m.clock end)
+        define("CLOCK::GET_CLOCK_MINUTES","->i32",function() return 35 end)
+    end
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
         assert(minutes==0 and seconds==0); m.advances=m.advances+1; m.clock=(m.clock+hours)%24
     end)
@@ -422,7 +426,7 @@ if extended then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.17.1") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.18.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -635,12 +639,12 @@ tests["bed pause and phone keep clock"]=function()
         m:run(5,"F8"); m:empty(); assert(m.deletes==4)
     end
 end
-tests["lying duration preserves pose"]=function()
+tests["lying switches to sleep before clock"]=function()
     local m=bedCamp(); m:choose(1); m:expectGroup("Se relever")
     assert(m.collisions.mint_yogamat_unrolled_01a and not m.solid and math.abs(m.yaw-math.pi/2)<0.001)
     m:choose(2); m:expectGroup("Dormir 6 h"); m:choose(3); m:expectGroup("Dormir 5 h")
     m:choose(1); m:run(12); assert(m.advances==0)
-    m:run(16); assert(m.advances==1 and m.animStarts==1 and m.animStops==1)
+    m:run(16); assert(m.advances==1 and m.animStarts==2 and m.animStops==2 and m.pose.hash==0xCFA764BC)
 end
 tests["alternative sleep after pillow refusal"]=function()
     local m=scenario({gameUI=true,rejectPillow=true,saved={campgear1={bag=1}}})
@@ -665,10 +669,34 @@ tests["camera lifecycle and opt out"]=function()
         m:run(35,"F7"); m.px,m.py=-3.2,3.65; m:expectGroup("Utiliser le couchage")
         m:choose(1); m:expectGroup("Se reposer"); assert(#m.events==0)
         m:choose(2); m:run(8)
-        if enabled then assert(type(m.events[1])=="string" and m.events[2]==true) end
+        if enabled then assert(type(m.events[1])=="string" and m.events[2]=="phone" and m.events[3]==true) end
         m:run(1,"ESCAPE"); m:run(5)
         if enabled then assert(m.events[#m.events]==false) else assert(#m.events==0) end
     end
+end
+tests["phone from mat then sleep with midnight preview"]=function()
+    local m=scenario({camera=true,showTime=true,gameUI=true,saved={campgear1={bag=1}}})
+    m:run(35,"F7");m.px,m.py=-3.2,3.65;m:expectGroup("Utiliser le couchage")
+    m:choose(1);m:expectGroup("Se reposer");m:choose(1);m:expectGroup("Se relever")
+    m:choose(3);m:expectGroup("Se relever");assert(m.pose.hash==0x9074D356 and m.pose.tp)
+    m:choose(2);m:expectGroup("Dormir 6 h (~04:35)");m:choose(1);m:run(12)
+    assert(m.pose.hash==0xCFA764BC and m.advances==0)
+    m:run(20);assert(m.clock==4 and m.advances==1 and m.events[#m.events]==false)
+    local seen={}
+    for _,v in ipairs(m.events) do seen[v]=true end
+    assert(seen.lounge and seen.phone and seen.sleep)
+end
+tests["put phone away without sleeping"]=function()
+    local m=bedCamp();m:choose(2);m:expectGroup("Se relever");m:choose(3);m:expectGroup("Se relever")
+    assert(m.pose.hash==0xC244946D and m.advances==0);m:choose(1);m:run(3)
+    assert(m.advances==0 and m.animStops==2)
+end
+tests["phone sleep stops if a foreign action takes over"]=function()
+    local m=bedCamp();m:choose(2);m:expectGroup("Se relever");m:choose(2);m:expectGroup("Dormir 6 h")
+    m:choose(1);m:run(3)
+    local actor=string.rep(string.char(1),16)
+    m.scenarios[actor]=1234;m:run(35)
+    assert(m.advances==0 and m.scenarios[actor]==1234 and m.animStops==1)
 end
 tests["bed timed sleep"]=function()
     local m=bedCamp(); m:choose(3); m:expectGroup("Dormir 6 h"); m:choose(1); m:run(28)

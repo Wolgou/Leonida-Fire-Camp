@@ -1,4 +1,4 @@
--- Leonida Campfire 0.17.1 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.18.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, pillowDrop=0.13, matLift=0.10,
@@ -916,16 +916,19 @@ local function fitPillow(r,dt)
 end
 local function cameraTick(r,dt)
     if not B.cinema then cameraStop(r); return end
-    if not r or not r.started or not r.target or r.target.key~="bed" then return end
+    if not r or not r.actor or not r.target or r.target.key~="bed" then return end
+    local mode=(r.phase=="anim" and r.observed>=1.5) or r.phase=="out"
+    mode=mode and "sleep" or r.hash==PHONE and "phone" or "lounge"
     if not r.camera then
         local p=r.target
         local msg=string.format("%d,%d,%d,%d",math.floor(p.x*100),math.floor(p.y*100),
             math.floor(p.floor*100),math.floor(p.yaw*10000))
-        if cameraEvent(msg) then r.camera=0 end
+        if cameraEvent(msg) then r.camera=0; r.cameraMode=nil end
     else
         r.camera=r.camera+dt
         if r.camera>=0.35 then cameraEvent(true); r.camera=0 end
     end
+    if r.camera and r.cameraMode~=mode and cameraEvent(mode) then r.cameraMode=mode end
 end
 stopRest=function()
     cameraStop(rest)
@@ -968,7 +971,7 @@ local function pose(r,ms)
     local x,y=p.x-math.sin(p.yaw)*offset,p.y+math.cos(p.yaw)*offset
     local z=p.floor+(seat and (CFG.chairHeight+(B.raised and 0.06 or 0)) or CFG.bedHeight)
     local ok,err=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
-        "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,r.hash==LEAN or r.hash==SLEEP_HASH,0,-1.0,false)
+        "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,r.hash==LEAN or r.hash==SLEEP_HASH or r.reposition==true,0,-1.0,false)
     log("POSE: "..p.key.." scenario="..r.hash.." x="..x.." y="..y.." yaw="..p.yaw.." z="..z.." result="..tostring(ok or err))
     return ok
 end
@@ -1102,6 +1105,16 @@ local function mealTick(r,dt)
     elseif storeGear(old) then log("SHOP: Endurance refusee, portion restituee.")
     else log("SHOP: Erreur de restitution. Verifier le stock.") end
 end
+-- Keep the camera and mat through a change of scenario. Clear only our own pose.
+local function changeBedPose(hash,hours)
+    local r=rest
+    if not r or r.phase~="pause" or not r.started or not nearBed or r.target~=spot
+        or (r.hash~=PHONE and r.hash~=LOUNGE) or r.actor~=player() or not canInteract(spot)
+        or (hours and not canRest(spot)) or not scenarioIs(r.actor,r.hash) then return end
+    vise.native.call("TASK::CLEAR_PED_TASKS","h,b->",r.actor,false)
+    r.phase="changing";r.nextHash=hash;r.hours=hours
+    r.started=false;r.elapsed=0;r.observed=0;r.fitted=false;r.fitTime=0
+end
 local function restTick(dt)
     if not rest then return end
     if rest.phase~="in" and pressed("ESCAPE") then
@@ -1111,6 +1124,18 @@ local function restTick(dt)
     rest.elapsed=rest.elapsed+delta
     if rest.phase=="cook" or rest.phase=="eat" then mealTick(rest,delta);return end
     if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
+    if rest.phase=="changing" then
+        if not canInteract(rest.target) or rest.actor~=player() or rest.elapsed>=2.5
+            or (rest.hours and not canRest(rest.target)) then stopRest();return end
+        if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",rest.actor,false) then
+            if not scenarioIs(rest.actor,rest.hash) then rest.actor=nil;stopRest() end
+            return
+        end
+        rest.hash=rest.nextHash;rest.nextHash=nil;rest.elapsed=0;rest.reposition=true
+        rest.phase=rest.hours and "anim" or "pause"
+        if not pose(rest,rest.hours and 15000 or 90000) then stopRest() end
+        return
+    end
     if not canInteract(rest.target) or (rest.phase~="pause" and not canRest(rest.target)) then stopRest(); log("Repos annule : heure non modifiee."); return end
     if rest.simple and vise.native.resolve("PED::IS_PED_USING_ANY_SCENARIO")
         and vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",camp.owner,false) then
@@ -1313,6 +1338,15 @@ local function catalog(stage)
     return {"Rayon camping","Provisions"},{"show:list1","show:list9"},"Leonida Outdoor Supply"
 end
 local chosenHours=6
+local function wakeLabel()
+    if not vise.native.resolve("CLOCK::GET_CLOCK_HOURS") or not vise.native.resolve("CLOCK::GET_CLOCK_MINUTES") then return "Dormir "..chosenHours.." h" end
+    local ok,h=pcall(vise.native.call,"CLOCK::GET_CLOCK_HOURS","->i32")
+    local good,m=pcall(vise.native.call,"CLOCK::GET_CLOCK_MINUTES","->i32")
+    if ok and good and type(h)=="number" and type(m)=="number" and h>=0 and h<24 and m>=0 and m<60 then
+        return string.format("Dormir %d h (~%02d:%02d)",chosenHours,(h+chosenHours)%24,m)
+    end
+    return "Dormir "..chosenHours.." h"
+end
 local function groupSpec(stage)
     if shop.site then return catalog(stage) end
     if stage=="talk" and rest and rest.shared then
@@ -1330,7 +1364,7 @@ local function groupSpec(stage)
     elseif stage=="simple" or stage=="lying" or stage=="sleep" then
         local prefix=stage=="lying" and "nap" or stage
         local back=stage=="lying" and "show:cancel" or stage=="simple" and "close" or nearBed and "show:bed" or "show:root"
-        return {"Dormir "..chosenHours.." h","+ 1 h","- 1 h","Retour"},
+        return {wakeLabel(),"+ 1 h","- 1 h","Retour"},
             {prefix..":"..chosenHours,"more","less",back}
     elseif stage=="bed" then
         return {"Se reposer","Consulter le telephone","Dormir","Retour"},{"pause:rest","pause:phone","show:sleep","close"}
@@ -1353,8 +1387,9 @@ local function groupSpec(stage)
         if rest and rest.phase=="cook" then return {"Annuler la cuisson"},{"cancel_rest"} end
         if rest and rest.phase=="eat" then return {"Annuler le repas"},{"cancel_rest"} end
         if rest and rest.phase=="pause" then
-            if rest.hash==LOUNGE and rest.target and rest.target.key=="bed" then
-                return {"Se relever","Dormir"},{"cancel_rest","show:lying"}
+            if (rest.hash==LOUNGE or rest.hash==PHONE) and rest.target and rest.target.key=="bed" then
+                return {"Se relever","Dormir",rest.hash==PHONE and "Ranger le telephone" or "Telephone"},
+                    {"cancel_rest","show:lying",rest.hash==PHONE and "bed:rest" or "bed:phone"}
             end
             if rest.shared then return {"Se relever","Discuter"},{"cancel_rest","show:talk"},"Un moment a deux" end
             if rest.target and rest.target.key=="chair" then return {"Se relever"},{"cancel_rest"} end
@@ -1399,6 +1434,7 @@ local function contextTick(dt,allowed)
     end
     if not allowed or not B.gameUI or menu.open then closeContext("hors contexte"); return nil end
     local desired=rest and (rest.phase~="in" and "cancel" or nil) or context.stage
+    if rest and rest.phase=="changing" then closeContext("changement de pose");return nil end
     if rest and rest.phase=="in" then closeContext("reveil"); return nil end
     if not ui then
         if context.id then closeContext("bridge indisponible") end
@@ -1407,7 +1443,7 @@ local function contextTick(dt,allowed)
     end
     local chatting=context.stage=="talk" or context.stage=="stay" or context.stage=="memory" or context.stage=="day"
     local lying=context.stage=="lying"
-    if rest and desired=="cancel" and not (lying and rest.hash==LOUNGE and rest.phase=="pause") and context.stage~="cancel" and not (chatting and rest.shared) then
+    if rest and desired=="cancel" and not (lying and (rest.hash==LOUNGE or rest.hash==PHONE) and rest.phase=="pause") and context.stage~="cancel" and not (chatting and rest.shared) then
         closeContext("repos")
         context.stage="cancel"
         context.wait=math.max(context.wait,0.4)
@@ -1472,7 +1508,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.17.1 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.18.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1586,14 +1622,10 @@ local function step(dt)
     end
     if action=="remember" then local ok,err=pcall(rememberLook); if not ok then log("LOOK: "..tostring(err)) end
     elseif action=="diagnostic" then diagnostics()
+    elseif action=="bed:phone" then changeBedPose(PHONE)
+    elseif action=="bed:rest" then changeBedPose(LOUNGE)
     elseif action and action:match("^nap:%d+$") and sleepHours[tonumber(action:sub(5))] then
-        if rest and rest.phase=="pause" and rest.hash==LOUNGE and nearBed and rest.target==spot
-            and canRest(spot) and scenarioIs(rest.actor,LOUNGE) then
-            -- Continue the current pose without standing up or restarting the task.
-            rest.phase,rest.hours,rest.started="anim",tonumber(action:sub(5)),true
-            rest.elapsed,rest.observed=0,0
-            log("SLEEP: conserver la pose allongee.")
-        end
+        changeBedPose(PILLOW,tonumber(action:sub(5)))
     elseif action=="cancel_rest" then local food=rest and rest.recipe;stopRest(); log(food and "SHOP: Preparation annulee." or "Repos annule via GameUI.")
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
     if action=="remove" then requestCleanup("retrait")
@@ -1796,5 +1828,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.17.1 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.18.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

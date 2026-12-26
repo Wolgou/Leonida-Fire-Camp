@@ -1,2 +1,2 @@
-0326875e1d9d5885728a36861bdf8d12b3c601cde3f007e1b33d5bfdcabf1263  hybrid/bin/Leonida_camera.asi
+6d7dd029704d4432573a9d40d5ee7bf8fd827d12f6e39ab95acf7e95c13c16ec  hybrid/bin/Leonida_camera.asi
 dbdc637fb9087ad4d10e56a57e6a0b9dccfadd841da8cdea7bc86015485be07e  hybrid/bin/Leonida_kerosene.asi

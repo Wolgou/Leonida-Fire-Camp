@@ -214,3 +214,7 @@ Compilation Luau réussie. Validation stricte de 190 noms de natives sans erreur
 ## v0.17.1
 
 Compilation et validation stricte réussies, 190 noms de natives, aucun avertissement. 87/87 tests Lua et 100/100 en incluant les tests étendus Luau. Vérification du déploiement par LS + gauche sans HUD, de l’absence de création par gauche seule ou LS + haut et du rangement par LS + bas. Aucun essai dans le jeu.
+
+## v0.18.0
+
+Compilation Luau et validation stricte de 196 noms de natives sans avertissement ni erreur. 90/90 scénarios Lua et 103/103 dans la suite Luau étendue. Tests du passage repos → téléphone → sommeil, du retour à la pose de repos, de l’estimation après minuit et de l’interruption par une autre tâche. Test C++ sur hôte simulé des cadrages, du délai de sécurité, de la caméra déjà occupée et du nettoyage. Compilation Windows x64, exports VISE et contenu ZIP contrôlés. Le rendu, les transitions physiques et le fonctionnement sur Victory restent à tester.

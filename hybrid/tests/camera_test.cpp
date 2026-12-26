@@ -12,7 +12,7 @@ int main(){
         return VISE_ERR_NOT_FOUND;
     };
     h.invoke_native=[](void*,uint64_t id,vise_native_ctx_v1* n){
-        const int counts[]={0,8,1,1,2,6,2};
+        const int counts[]={0,8,1,1,2,6,2,4,5};
         assert(n->arg_count==unsigned(counts[id-1]));
         n->return_count=1;n->returns[0]=1;
         switch(id-1){
@@ -32,6 +32,11 @@ int main(){
     gameplay=false;send(start);assert(!cam);gameplay=true;
     send(start);assert(visible&&cam==42&&shot.y>3.64f);
     for(int i=0;i<24;i++)send("true");
+    assert(frame.radius==lying.radius);
+    send(R"("phone")");for(int i=0;i<20;i++)send("true");
+    assert(std::fabs(frame.radius-phone.radius)<.001f);
+    send(R"("sleep")");for(int i=0;i<53;i++)send("true");
+    assert(std::fabs(frame.side-wide.side)<.001f&&rotation(frame).x<0);
     assert(created==1);send("false");assert(!visible&&deleted==1);
     send(start);tick(nullptr,2);assert(!visible&&deleted==2);
     send(start);vise_plugin_shutdown(&h);assert(!visible&&deleted==3);

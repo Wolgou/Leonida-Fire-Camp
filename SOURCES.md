@@ -125,3 +125,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 
 - [Scénarios VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour stand_eat_handheldfood (0xA399EA23).
 - [Déclarations VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/natives.hpp) et [exemple ped_companions](https://github.com/letilav0/VISE/blob/main/scripts/examples/ped_companions.luau) pour la lecture et la modification de l’endurance. Les prix et gains sont des choix du mod.
+
+## v0.18.0
+
+- [Sleeping Around – RV Camper, sjackp](https://github.com/sjackp/sleeping-around-rv-camper#source-code) pour la référence fonctionnelle. Aucun code ni binaire du mod tiers repris.
+- [Caméra VISE](https://github.com/letilav0/VISE/blob/main/scripts/examples/freecam.luau) et [signatures de caméra](https://github.com/letilav0/VISE/blob/main/docs/re-shards/hud-ui-camera-1.0.2.1.md) pour les déplacements et rotations. [Téléphone VISE](https://github.com/letilav0/VISE/blob/main/docs/ui/phone.md) pour les limites de lancement des applications.

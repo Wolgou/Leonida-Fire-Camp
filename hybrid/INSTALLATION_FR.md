@@ -1,14 +1,20 @@
-# Leonida Campfire 0.17.1 • GTA VI solo 1.0.2.1
+# Leonida Campfire 0.18.0 • GTA VI solo 1.0.2.1
 
 Choisir une seule édition. Quitter le jeu avant de remplacer les fichiers. Garder une copie de la sauvegarde et des anciens scripts hors des dossiers chargés. Les deux ASI sont compilés pour Windows x64, sans chargeur inclus. Aucun lancement dans le jeu ni sur Victory Bogdy 3.1.1 n’a été effectué.
 
-## Changement en v0.17.1
+## Coucher et téléphone • v0.18.0
 
-Maintenir le stick gauche enfoncé (L3 sur PlayStation, LS sur Xbox) puis appuyer sur **←** sur la croix directionnelle pour installer le camp. L’ancien raccourci vers le haut est désactivé. Depuis la v0.17.0, remplacer uniquement `scripts/leonida_campfire.luau` jeu fermé. La cuisine utilise les provisions du mod. Elle ne prélève aucune prise de pêche ou de chasse dans le jeu.
+**Mise à jour indispensable pour les mouvements de caméra.** Fermer le jeu et remplacer `scripts/leonida_campfire.luau` et `plugins/Leonida_camera.asi` dans les dossiers VISE correspondants. Ne pas installer rvcamp.dll pour ce mod. La caméra requiert VISE ABI 1.10. Sans l’extension caméra, les interactions du tapis fonctionnent avec la vue habituelle.
+
+1. Installer le camp avec L3 + ← ou F7. Il faut posséder le sac du magasin pour voir le tapis.
+2. Choisir **Utiliser le couchage → Se reposer**. La caméra se rapproche pendant le coucher. Sélectionner **Telephone** pour demander la pose allongée avec le portable et un cadrage rapproché. **Ranger le telephone** revient au repos. On peut aussi démarrer directement par **Consulter le telephone**.
+3. Depuis les deux poses, choisir **Dormir**, régler la durée et confirmer. L’heure de réveil affichée entre parenthèses est une estimation lors de la sélection, si la lecture de l’horloge est disponible. La pose change puis la caméra prend du recul pour cadrer le camp. Après cinq secondes de sommeil confirmé, le mod applique le fondu, avance l’heure et rend la caméra au jeu. Un changement de pose peut être visible selon la version. Échap ou la commande contextuelle permet d’annuler avant le saut d’heure.
+4. Si un mur ou un arbre masque le tapis, choisir un emplacement dégagé ou désactiver **Caméra de repos** dans Équipement et options.
+
+Cette mise en scène originale reprend le principe de [Sleeping Around – RV Camper](https://github.com/sjackp/sleeping-around-rv-camper) de sjackp, dont les sources ne sont pas publiques. Les poses sont des scénarios du jeu. Le téléphone montre une animation, sans applications interactives. La cinématique des résidences, le bonus de repos et le rétablissement de la fatigue ne sont pas intégrés. Aucun essai dans GTA VI.
 
 ## Cuisine au feu et couchage • v0.17.0
 
-Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ranger et recréer le camp. Le module caméra facultatif reste en v0.16.0. Pour les versions plus anciennes, suivre aussi les instructions de mise à jour des deux fichiers ci-dessous.
 
 1. Ouvrir F9 ou LS / L3 + →, puis **Équipement et options → GPS : magasin de camping**. Au magasin, ouvrir **Provisions**. Le lot de trois légumes coûte 6 $ et celui de deux poissons 10 $ en argent du jeu. Ils ne font pas partie du kit de camping.
 2. Debout près du feu ou de la chaise, sélectionner **Cuisiner**. Choisir **Légumes grillés** (deux légumes) ou **Papillote** (un poisson et un légume). Le réchaud est facultatif. Rester à moins de 3 m pendant quatre secondes. La cuisson utilise un compteur, sans animation de gril. Annuler ou quitter la zone conserve les ingrédients.
@@ -18,9 +24,9 @@ Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ran
 
 **Herbe.** Le mod demande au jeu d’activer la collision du tapis. Le coussin reste sans collision pour laisser la tête se poser. La végétation peut traverser les objets, même solides. Dans les herbes hautes, activer **Équipement et options → Couchage surélevé**, puis ranger et recréer le camp. La surélévation totale demandée passe de 10 à 22 cm. Désactiver cette option sur sol nu si le tapis flotte.
 
-## Commandes directes • édition VISE 0.17.1
+## Commandes directes • édition VISE 0.18.0
 
-Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour une version antérieure à la v0.16.0, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
+Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour mettre à jour, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
 
 | Action | Clavier par défaut | Xbox / PlayStation |
 |---|---|---|
@@ -41,9 +47,9 @@ Appuyer sur le stick gauche et le maintenir enfoncé, puis utiliser la croix dir
 
 1. Conserver le VISE et le module Luau qui font déjà fonctionner le camp. Remplacer scripts/leonida_campfire.luau. Ne pas dupliquer le script dans un package. Garder les données VISE.
 2. Copier Leonida_camera.asi dans le dossier plugins du même VISE, à côté de vise-luau.asi. Dans le dépôt, le binaire se trouve dans hybrid/bin. L’extension demande VISE ABI 1.10 ou plus récent de même version majeure et le bus d’événements. Un ancien VISE peut refuser l’ASI. Le script seul conserve ses fonctions précédentes si la création suivie est disponible.
-3. Recréer le camp avec F8 puis F7 par défaut. Approcher du tapis, choisir Utiliser le couchage puis Se reposer ou Consulter le telephone. La caméra fixe vise le tapis après confirmation de la pose par le jeu. Choisir Dormir depuis la pose de repos pour conserver la position sur le dos. Pour demander la pose avec oreiller, choisir Dormir directement depuis le tapis. Tester sur terrain dégagé.
+3. Recréer le camp puis suivre la section Coucher et téléphone.
 4. Si le cadrage gêne, désactiver Camera de repos dans Équipement et options. Échap ou Se relever arrête la pose. Ne pas utiliser une autre caméra scriptée en parallèle. Le plugin demande le retour à la caméra normale si les événements du script cessent pendant 1,5 s de ticks. Une coupure brutale du moteur peut empêcher le nettoyage.
-Dans vise.log, chercher Leonida puis camera v0.16.0 prete et camera de repos active. La dernière ligne indique que le moteur a accepté les appels. Vérifier visuellement le résultat. Si le chargement échoue, quitter puis retirer uniquement Leonida_camera.asi pour revenir au mode Luau.
+Dans vise.log, chercher Leonida puis camera v0.18.0 prete et camera de repos active. La dernière ligne indique que le moteur a accepté les appels. Vérifier visuellement le résultat. Si le chargement échoue, quitter puis retirer uniquement Leonida_camera.asi pour revenir au mode Luau.
 
 ## Kerosene • addon autonome 0.15.0 séparé
 
