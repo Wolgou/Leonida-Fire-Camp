@@ -330,10 +330,17 @@ tests["standalone sleep"]=function()
     m:run(1,"F9"); selectRow(m,7); m:run(28)
     assert(m.advances==1 and m.clock==4 and m.fx)
 end
+tests["old LS up and bare left cannot deploy"]=function()
+    local m=scenario({noHud=true})
+    m.held=true;m:run(35,"PAD_DPAD_UP");assert(m.next==0 and not m.fx)
+    m.held=false;m:run(35,"PAD_DPAD_LEFT");assert(m.next==0 and not m.fx)
+    m.held=true;m:run(35,"PAD_DPAD_LEFT");assert(m.fx)
+    m:run(6,"PAD_DPAD_DOWN");m:empty()
+end
 tests["pad direct shortcuts and independent options"]=function()
     local m=scenario({saved={bindings={hotkeys=false}}})
-    m:run(3,"PAD_DPAD_UP");assert(not m.fx)
-    m.held=true;m:run(32,"PAD_DPAD_UP");assert(m.fx and not m.published)
+    m:run(3,"PAD_DPAD_LEFT");assert(m.next==0)
+    m.held=true;m:run(32,"PAD_DPAD_LEFT");assert(m.fx and not m.published)
     m:run(6,"PAD_DPAD_DOWN");m:empty()
     m:run(1,"PAD_DPAD_RIGHT");m.held=false
     m:run(1,"PAD_DPAD_UP");m:run(1,"PAD_A");m:run(1,"PAD_A")
@@ -415,7 +422,7 @@ if extended then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.17.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.17.1") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()

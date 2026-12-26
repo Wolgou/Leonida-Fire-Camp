@@ -1,6 +1,10 @@
-# Leonida Campfire 0.17.0 • GTA VI solo 1.0.2.1
+# Leonida Campfire 0.17.1 • GTA VI solo 1.0.2.1
 
 Choisir une seule édition. Quitter le jeu avant de remplacer les fichiers. Garder une copie de la sauvegarde et des anciens scripts hors des dossiers chargés. Les deux ASI sont compilés pour Windows x64, sans chargeur inclus. Aucun lancement dans le jeu ni sur Victory Bogdy 3.1.1 n’a été effectué.
+
+## Changement en v0.17.1
+
+Maintenir le stick gauche enfoncé (L3 sur PlayStation, LS sur Xbox) puis appuyer sur **←** sur la croix directionnelle pour installer le camp. L’ancien raccourci vers le haut est désactivé. Depuis la v0.17.0, remplacer uniquement `scripts/leonida_campfire.luau` jeu fermé. La cuisine utilise les provisions du mod. Elle ne prélève aucune prise de pêche ou de chasse dans le jeu.
 
 ## Cuisine au feu et couchage • v0.17.0
 
@@ -14,13 +18,13 @@ Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ran
 
 **Herbe.** Le mod demande au jeu d’activer la collision du tapis. Le coussin reste sans collision pour laisser la tête se poser. La végétation peut traverser les objets, même solides. Dans les herbes hautes, activer **Équipement et options → Couchage surélevé**, puis ranger et recréer le camp. La surélévation totale demandée passe de 10 à 22 cm. Désactiver cette option sur sol nu si le tapis flotte.
 
-## Commandes directes • édition VISE 0.17.0
+## Commandes directes • édition VISE 0.17.1
 
 Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour une version antérieure à la v0.16.0, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
 
 | Action | Clavier par défaut | Xbox / PlayStation |
 |---|---|---|
-| Installer | F7 | Maintenir LS / L3 puis ↑ |
+| Installer | F7 | Maintenir LS / L3 puis ← |
 | Ranger | F8 | Maintenir LS / L3 puis ↓ |
 | Menu indépendant | F9 | Maintenir LS / L3 puis → |
 | Naviguer | Flèches | Croix directionnelle |

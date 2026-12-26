@@ -210,3 +210,7 @@ Compilation Luau réussie, contrôle strict VISE de 179 noms de natives sans ave
 ## v0.17.0
 
 Compilation Luau réussie. Validation stricte de 190 noms de natives sans erreur ni avertissement. 86/86 scénarios Lua et 99/99 en comptant les tests étendus Luau. Les tests simulent les achats, la séparation entre matériel et nourriture, les recettes, la conservation des plats après rechargement, les annulations et échecs, le plafond d’endurance, la commande unique sur la chaise, la demande de collision et les deux hauteurs du tapis. ZIP testé et script comparé octet par octet. Aucun essai dans GTA VI. Vérifier surtout les contrôles contextuels, le démarrage du scénario de repas, le gain d’endurance, les collisions et la végétation. L’animation de cuisine et la suppression de végétation ne sont pas implémentées.
+
+## v0.17.1
+
+Compilation et validation stricte réussies, 190 noms de natives, aucun avertissement. 87/87 tests Lua et 100/100 en incluant les tests étendus Luau. Vérification du déploiement par LS + gauche sans HUD, de l’absence de création par gauche seule ou LS + haut et du rangement par LS + bas. Aucun essai dans le jeu.
