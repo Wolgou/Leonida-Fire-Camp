@@ -99,3 +99,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 
 - [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_excon_boombox_01a. La présence de l’objet ne confirme pas son émetteur.
 - [VISE, section 2 sur les radios](https://github.com/letilav0/VISE/blob/main/docs/re-deep/explosions-radio-weapons-1.0.2.1.md) pour GET_NUM_UNLOCKED_RADIO_STATIONS, GET_RADIO_STATION_NAME, _TURN_ENTITY_RADIO_ON/OFF, _CHANGE_ENTITY_RADIO_STATION, _GET_ENTITY_RADIO_IS_ON, _GET_ENTITY_RADIO_STATION et _SET_ENTITY_RADIO_VOLUME. Les commandes ciblent uniquement le handle de l’objet suivi du mod.
+
+## v0.13.0
+
+- [VISE UI Kit](https://github.com/letilav0/VISE/blob/main/docs/ui/kit.md) et [ui_kit_extras](https://github.com/letilav0/VISE/blob/main/scripts/lib/ui_kit_extras.luau) pour la roue de sélection. [API GameUI radio](https://github.com/letilav0/VISE/blob/main/docs/ui/radio.md) pour les limites de l’intégration des stations.
+- [Cookbook VISE](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md) pour SET_ENTITY_COORDS_NO_OFFSET. [Scénarios](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour itemuse_sit_chair_leanback. [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_radio_01a.

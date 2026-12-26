@@ -59,6 +59,9 @@ local function scenario(options)
     end)
     define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
     define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
+    define("ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",function(e,x,y,z)
+        assert(m.objects[e] and e~=h(1)); m.lift=z-10; m.moves=(m.moves or 0)+1
+    end)
     define("ENTITY::SET_ENTITY_HEADING","h,f32->",function(e,yaw)
         assert(m.objects[e] and yaw>=0 and yaw<2*math.pi); m.yaw=yaw
     end)
@@ -69,12 +72,12 @@ local function scenario(options)
         function(e,hash,x,y,z,yaw,ms,sit,tp,cond,p7,p8)
             assert(e==h(1) and sit and tp and cond==0 and p7==-1 and not p8 and ms>0)
             m.pose={x=x,y=y,z=z,yaw=yaw,hash=hash}
-            if not options.animFail and not (options.noChair and hash==0xCE2530B4) then m.scenarios[e]=hash end
+            if not options.animFail and not (options.noChair and (hash==0xCE2530B4 or (options.noChair==true and hash==0x2B70AE24))) then m.scenarios[e]=hash end
             m.animStarts=(m.animStarts or 0)+1
         end)
     define("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",function(e,hash,ms)
         assert(hash==0xCCB80502 or hash==0x74A70E3A or hash==0xC244946D or hash==0x9074D356 or hash==0xCC094284); assert(ms>0)
-        if not options.animFail and not (options.noChair and hash==0xCE2530B4) then m.scenarios[e]=hash end
+        if not options.animFail and not (options.noChair and (hash==0xCE2530B4 or (options.noChair==true and hash==0x2B70AE24))) then m.scenarios[e]=hash end
         m.animStarts=(m.animStarts or 0)+1
     end)
     define("PED::IS_PED_USING_SCENARIO_HASH","h,u32->b",function(e,hash) return m.scenarios[e]==hash end)
@@ -117,7 +120,8 @@ local function scenario(options)
         if model=="prop_am_chair_camping_01a" then m.chair={x=x,y=y} end
         if options.rejectMat and model=="prop_am_mat_bamboo_01a" then return 0 end
         if options.rejectBed and model=="mint_yogamat_unrolled_01a" then return 0 end
-        if model=="prop_am_excon_boombox_01a" then
+        if model=="prop_am_excon_boombox_01a" or model=="prop_am_radio_01a" then
+            m.boxModel=model
             if options.rejectBox then return 0 end
             m.box=h(m.next+2); m.rx=x; m.ry=y
         end
@@ -205,6 +209,16 @@ local function scenario(options)
             poll_cmd=function() return m.command end
         }
         env.require=function(name) assert(name=="menu_bridge"); return assert(realMenuBridge)(env) end
+    end
+    if options.wheel then
+        local kit={}
+        function kit.wheel(labels,cb)
+            m.labels=labels
+            return {open=function() m.opened=true; m.pick=cb end,close=function() m.opened=false end}
+        end
+        function kit.is_open() return m.opened end
+        function kit.tick() if m.choice then m.pick(m.choice); m.choice=nil; m.opened=false end end
+        env.require=function(n) assert(n=="ui_kit"); return kit end
     end
     assert(loadfile(source,"t",env))()
     function m:click(id,kind,value,seq,session,page)
@@ -415,7 +429,7 @@ if realMenuBridge then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.12.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.13.0") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -626,19 +640,19 @@ end
 tests["chair centered and faces fire for two headings"]=function()
     for _,rot in ipairs({true,false}) do
         local m=chairCamp(rot,false,false)
-        assert(m.chair.x==(rot and -1.25 or 0) and m.chair.y==(rot and 0 or 1.25))
-        assert(m.pose.hash==0xCE2530B4 and math.abs(m.pose.z-10.02)<0.001 and m.pose.yaw==m.yaw)
-        assert(math.abs(m.yaw-(rot and math.pi/2 or 0))<0.001)
+        assert(m.chair.x==(rot and -1.45 or 0) and m.chair.y==(rot and 0 or 1.45))
+        assert(m.pose.hash==0xCE2530B4 and math.abs(m.pose.z-10.40)<0.001 and math.abs(m.yaw-m.pose.yaw-math.pi)<0.001)
+        assert(math.abs(m.pose.yaw-(rot and math.pi/2 or 0))<0.001)
         m:choose(1); m:run(3); assert(m.animStops==1 and m.advances==0)
     end
 end
 tests["chair flip leaves actor facing fire"]=function()
     local m=chairCamp(false,true,false)
-    assert(math.abs(m.yaw-math.pi)<0.001 and m.pose.yaw==0 and math.abs(m.pose.z-10.42)<0.001)
+    assert(math.abs(m.yaw)<0.001 and m.pose.yaw==0 and math.abs(m.pose.z-10.46)<0.001)
 end
 tests["seat refusal tries ground in front of chair"]=function()
-    local m=chairCamp(false,false,true); m:run(14)
-    assert(m.pose.hash==0x74A70E3A and m.pose.yaw==0 and math.abs(m.pose.y-1.9)<0.01)
+    local m=chairCamp(false,false,true); m:run(27)
+    assert(m.pose.hash==0x74A70E3A and m.pose.yaw==0 and math.abs(m.pose.y-2.1)<0.01)
     m:choose(1); m:run(3); assert(m.animStops==1)
 end
 tests["bed alternate mat after rejection"]=function()
@@ -718,6 +732,34 @@ tests["boombox chair controls keep player seated"]=function()
     m:expectGroup("Se relever"); m:choose(2); m:expectGroup("Se relever"); assert(m.playing)
     m:choose(3); m:expectGroup("Se relever"); assert(m.station==121 and not m.animStops)
     m:choose(1); m:run(4); assert(m.animStops==1 and m.playing); m:run(5,"F8"); m:empty()
+end
+tests["chair alternate lean pose"]=function()
+    local m=chairCamp(false,false,"first"); m:run(14)
+    assert(m.pose.hash==0x2B70AE24 and m.animStarts==2)
+    m:choose(1); m:run(3); assert(m.animStops==1)
+end
+tests["bed and blanket move together with sleep pose"]=function()
+    for _,high in ipairs({true,false}) do
+        local m=scenario({gameUI=true,saved={bindings={highMat=high},campgear1={bag=1}}})
+        m:run(36,"F7"); assert(m.moves==2 and math.abs(m.lift-(high and 0.16 or 0.1))<0.001)
+        m.px,m.py=-1.45,1.65; m:expectGroup("Utiliser le couchage"); m:choose(1); m:expectGroup("Se reposer")
+        m:choose(1); assert(math.abs(m.pose.z-10.025-m.lift)<0.001)
+    end
+end
+tests["wheel selects station and closes on departure"]=function()
+    local m=scenario({gameUI=true,radio=true,wheel=true})
+    m:run(35,"F7"); assert(m.boxModel=="prop_am_radio_01a"); m.px,m.py=m.rx,m.ry
+    m:expectGroup("Boombox"); m:choose(2); assert(m.opened and m.labels[2]=="Station 2")
+    m.choice=2; m:run(1); assert(not m.opened and m.station==121)
+    m:run(6,"F8"); m:empty()
+    local n=scenario({gameUI=true,radio=true,wheel=true,saved={bindings={oldBox=true}}})
+    n:run(35,"F7"); assert(n.boxModel=="prop_am_excon_boombox_01a")
+    n.px,n.py=n.rx,n.ry; n:expectGroup("Boombox"); n:choose(2); n.px=14; n:run(2); assert(not n.opened and not n.playing)
+end
+tests["wheel missing falls back to native groups"]=function()
+    local m=scenario({gameUI=true,radio=true,noHud=true})
+    m:run(35,"F7"); m.px,m.py=m.rx,m.ry; m:expectGroup("Boombox"); m:choose(2)
+    m:expectGroup("Allumer"); m:choose(1); assert(m.playing)
 end
 local names={}; for n in pairs(tests) do names[#names+1]=n end; table.sort(names)
 for _,n in ipairs(names) do tests[n](); print("PASS "..n) end

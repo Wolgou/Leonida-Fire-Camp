@@ -186,3 +186,7 @@ Compilation Luau réussie. Validation stricte VISE sans erreur ni avertissement.
 ## v0.12.0
 
 Compilation Luau réussie, validation stricte VISE sur 167 noms sans erreur ni avertissement. 66/66 simulations Lua incluses dans 86/86 simulations Luau avec menu_bridge. Essais de la boombox avec doublons et station OFF, navigation circulaire, volume, commandes depuis le siège, arrêt avant suppression, refus du modèle, absence d’émetteur, station refusée, contrôle de station non confirmé et volume indisponible. Aucun son produit dans les tests. La présence d’un émetteur audio sur le modèle, la portée et le volume perçu restent à vérifier en jeu.
+
+## v0.13.0
+
+70/70 tests Lua inclus dans 90/90 tests Luau avec menu_bridge. Validation stricte VISE sur 173 noms et compilation réussies. Les tests simulent ui_kit, les poses, la radio et le déplacement des objets. Ils vérifient le calcul des angles, les deux hauteurs de couchage, le second essai de pose, la sélection dans la roue et sa fermeture à distance. Le modèle radio, les collisions, le rendu des animations et le son n’ont pas été vérifiés dans GTA VI.

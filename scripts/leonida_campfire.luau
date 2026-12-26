@@ -1,7 +1,7 @@
--- Leonida Campfire 0.12.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.13.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
-    chairYaw=0, chairHeight=0.02, chairForward=0.08, bedHeight=0.02,
+    chairYaw=math.pi, chairHeight=0.40, chairForward=0.03, bedHeight=0.025, matLift=0.10,
     distance = 3.0, cleanupDistance = 70.0,
     groundTimeout = 2.5, assetTimeout = 8.0, spawnTimeout = 12.0,
     maxSlope = 0.85, maxGroundDelta = 2.0,
@@ -18,6 +18,7 @@ local nearCamp=false
 local guest=nil
 local nearBed=false
 local spot=nil
+local LEAN=0x2B70AE24 -- itemuse_sit_chair_leanback
 local CHAIR=0xCE2530B4 -- sit_chair
 local function facing(dx,dy)
     local a=math.atan2 and math.atan2(-dx,dy) or math.atan(-dx,dy)
@@ -87,13 +88,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,oldBox=saved.oldBox==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,radio=B.radio,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -218,7 +219,7 @@ local shops={
 local goods={
     {"wood","Bois",8,1},{"matches","10 allumettes",3,10},
     {"lighter","Briquet",12},{"bag","Sac de couchage",35},
-    {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",0,-1.75},
+    {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",0,-1.55},
     {"lamp","Lanterne",40,nil,"prop_am_lantern_01a",1.8,1.3},
     {"stove","Rechaud",55,nil,"prop_am_camping_stove_01a",2.7,1.3},
     {"kit","Kit complet",149}
@@ -315,6 +316,12 @@ local function initNativeMenu()
     page:add_toggle("radioEnabled","Boombox au prochain camp","Pose gratuite, eteinte au depart.",B.radio,function(on)
         B.radio=on; commitBindings()
     end)
+    page:add_toggle("oldBox","Ancienne boombox rouge","Changer de modele au prochain camp.",B.oldBox,function(on)
+        B.oldBox=on; commitBindings()
+    end)
+    page:add_toggle("highMat","Couchage sureleve","Ajouter 6 cm au prochain camp sur terrain irregulier.",B.highMat,function(on)
+        B.highMat=on; commitBindings()
+    end)
     action("radioPower","Boombox / marche-arret","A proximite du feu.","radio:power")
     action("radioPrev","Station precedente","Stations du jeu.","radio:prev")
     action("radioNext","Station suivante","Stations du jeu.","radio:next")
@@ -336,7 +343,7 @@ local function initNativeMenu()
     page:add_toggle("flip","Retourner la chaise","Inverse le dossier au prochain camp, sans tourner le joueur.",B.flip,function(on)
         B.flip=on; commitBindings()
     end)
-    page:add_toggle("raised","Assise haute","Ajouter 40 cm si la pose est trop basse.",B.raised,function(on)
+    page:add_toggle("raised","Assise haute","Ajouter 6 cm si la pose est trop basse.",B.raised,function(on)
         B.raised=on; commitBindings()
     end)
     action("remember","Memoriser ma tenue","Une invitation, cette session. Changer ensuite de personnage.","remember")
@@ -366,6 +373,8 @@ local function nativeMenuTick(dt)
     if not bridge or not page then return end
     bridge:poll()
     page:set_toggle("hotkeys",B.hotkeys)
+    page:set_toggle("highMat",B.highMat)
+    page:set_toggle("oldBox",B.oldBox)
     page:set_toggle("radioEnabled",B.radio)
     page:set_toggle("real",gear.real==true)
     page:set_label("stock","Bois "..(gear.wood or 0).." / Allumettes "..(gear.matches or 0)..(owns("lighter") and " / Briquet" or "")..(owns("bag") and " / Sac" or ""))
@@ -641,13 +650,19 @@ local function radioControl(r,cmd)
     if not r.on then
         if not radioList(r) then radioNote(r,"Aucune station"); return end
         if not vise.native.call("AUDIO::_TURN_ENTITY_RADIO_ON","h,b->b",r.handle,true) then
-            radioNote(r,"Emetteur refuse"); return
+            -- Some emitters need a station before power-on. Retry once.
+            local tuned=vise.native.call("AUDIO::_CHANGE_ENTITY_RADIO_STATION","h,u32,b,b->b",r.handle,r.stations[1],true,false)
+            if not tuned or not vise.native.call("AUDIO::_TURN_ENTITY_RADIO_ON","h,b->b",r.handle,true) then
+                radioOff(r); radioNote(r,"Emetteur refuse"); return
+            end
         end
         r.on=true
     end
     local count=#r.stations
+    local pick=tonumber(cmd:match("^pick(%d+)$"))
     local delta=cmd=="next" and 1 or cmd=="prev" and -1 or 0
-    local idx=(r.idx-1+delta)%count+1
+    local idx=pick or ((r.idx-1+delta)%count+1)
+    if not r.stations[idx] then radioOff(r); return end
     if not vise.native.call("AUDIO::_CHANGE_ENTITY_RADIO_STATION","h,u32,b,b->b",r.handle,r.stations[idx],true,false) then
         radioOff(r); radioNote(r,"Station refusee"); return
     end
@@ -673,14 +688,57 @@ local function prepareRadio(c,h)
     for _,n in ipairs(radioAPIs) do
         if not vise.native.resolve(n) then log("RADIO: API absente "..n); return end
     end
-    local model=vise.mm3_64("prop_am_excon_boombox_01a")
+    local name=B.oldBox and "prop_am_excon_boombox_01a" or "prop_am_radio_01a"
+    local model=vise.mm3_64(name)
+    if not B.oldBox and not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
+        name="prop_am_excon_boombox_01a"; model=vise.mm3_64(name)
+    end
+    log("RADIO: modele="..name)
     if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model) then
         log("RADIO: modele absent"); return
     end
     local x,y,z=vise.native.call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS","h,v3->v3",h,1.65,CFG.distance-1.2,0)
     table.insert(c.props,{x=x,y=y,z=z,key="radio",model=model,idx=1,volume=50,note="Eteinte"})
 end
+local wheel
+local function closeWheel()
+    local w=wheel
+    wheel=nil
+    if w and w.view then pcall(function() w.view:close() end) end
+end
+local function openWheel(r,first)
+    local ui=require("ui_kit")
+    if not ui or not ui.wheel or not ui.tick or not ui.is_open or not menuSupported or
+        (vise.ui.available and not vise.ui.available()) then return false end
+    if not r.stations and not radioList(r) then return false end
+    local labels,cmds={},{}
+    for i=first,math.min(first+5,#r.stations) do
+        table.insert(labels,"Station "..i)
+        table.insert(cmds,"pick"..i)
+    end
+    if #r.stations>6 then
+        table.insert(labels,"Suite")
+        table.insert(cmds,"page"..(first+6>#r.stations and 1 or first+6))
+    end
+    table.insert(labels,r.on and "Eteindre" or "Allumer"); table.insert(cmds,"power")
+    local w={ui=ui,radio=r}
+    w.view=ui.wheel(labels,function(i) if wheel==w then w.choice=cmds[i] end end,{title="Radio du camp"})
+    wheel=w
+    w.view:open()
+    return true
+end
+local function tickWheel(dt)
+    local w=wheel
+    w.ui.tick(dt)
+    if w.ui.is_open(w.view) and not w.choice then return end
+    closeWheel()
+    if not w.choice then return end
+    local nextPage=tonumber(w.choice:match("^page(%d+)$"))
+    if nextPage then openWheel(w.radio,nextPage); return end
+    return "radio:"..w.choice
+end
 local function clean(c)
+    closeWheel()
     if c.radio then
         pcall(radioOff,c.radio)
         c.radio=nil
@@ -838,7 +896,7 @@ local function pose(r,ms)
     local seat=p.key=="chair"
     local offset=seat and CFG.chairForward or 0
     local x,y=p.x-math.sin(p.yaw)*offset,p.y+math.cos(p.yaw)*offset
-    local z=p.floor+(seat and (CFG.chairHeight+(B.raised and 0.40 or 0)) or CFG.bedHeight)
+    local z=p.floor+(seat and (CFG.chairHeight+(B.raised and 0.06 or 0)) or CFG.bedHeight)
     local ok,err=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
         "h,u32,v3,f32,i32,b,b,u32,f32,b->",r.actor,r.hash,x,y,z,p.yaw,ms,true,true,0,-1.0,false)
     log("POSE: "..p.key.." yaw="..p.yaw.." z="..z.." result="..tostring(ok or err))
@@ -923,8 +981,12 @@ local function restTick(dt)
     local playing=rest.simple or scenarioIs(rest.actor,rest.hash or SLEEP_HASH)
     if rest.phase=="pause" then
         if playing then rest.started=true end
-        if rest.hash==CHAIR and not playing and not rest.started and rest.elapsed>=3 then
+        if (rest.hash==CHAIR or rest.hash==LEAN) and not playing and not rest.started and rest.elapsed>=3 then
             if not vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",rest.actor,false) then
+                if rest.hash==CHAIR then
+                    rest.hash=LEAN; rest.elapsed=0
+                    if pose(rest,90000) then return end
+                end
                 rest.hash=SIT_HASH; rest.elapsed=0
                 local p=rest.target
                 local ok=pcall(vise.native.call,"TASK::TASK_START_SCENARIO_AT_POSITION",
@@ -1154,7 +1216,7 @@ local function groupSpec(stage)
         elseif stage=="volume" then
             return {"Changer le volume","Retour","Fermer"},{"radio:volume","show:radio","close"},spot.note
         end
-        return {"Boombox","Interagir avec le feu"},{"show:radio","show:root"}
+        return {"Boombox","Roue des stations","Interagir avec le feu"},{"show:radio","radio:wheel","show:root"}
     end
     if spot and spot.key=="chair" then
         return {"S'asseoir face au feu","Interagir avec le feu"},{"pause:chair","show:root"}
@@ -1248,7 +1310,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.12.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.13.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1295,7 +1357,7 @@ local function step(dt)
     end
     local action=pendingMenuAction
     pendingMenuAction=nil
-    if not vise.native.available() then nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
+    if not vise.native.available() then closeWheel(); nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
     nearCamp=canInteract()
     local focus=location()
     if rest then focus=rest.target end
@@ -1322,7 +1384,22 @@ local function step(dt)
         context.companion=companion
         closeContext("invite")
     end
-    if action then closeContext("menu externe") else action=contextTick(dt,nearCamp or spot~=nil or site~=nil) end
+    if wheel then
+        if action or menu.open or spot~=wheel.radio or not canInteract(wheel.radio) then closeWheel()
+        else
+            local ok,cmd=pcall(tickWheel,dt)
+            if not ok then closeWheel(); log("RADIO: roue indisponible "..tostring(cmd))
+            else action=cmd end
+        end
+        context.wait=0.4
+    elseif action then closeContext("menu externe") else action=contextTick(dt,nearCamp or spot~=nil or site~=nil) end
+    if action=="radio:wheel" then
+        local ok,opened=pcall(openWheel,spot,1)
+        if not ok or not opened then
+            closeWheel(); context.stage="radio"; log("RADIO: roue VISE indisponible, commandes GameUI.")
+        end
+        action=nil
+    end
     local seated=rest and rest.phase=="pause" and rest.target and rest.target.key=="chair" and canInteract(rest.target)
     if action and action:match("^radio:") and (not rest or seated) then
         local r=camp and camp.radio
@@ -1432,12 +1509,20 @@ local function step(dt)
                 requestCleanup("placement refuse ou dans l'eau"); return
             end
             local p=c.props[c.index-2]
+            if p and (p.key=="bed" or p.key=="blanket") and vise.native.resolve("ENTITY::SET_ENTITY_COORDS_NO_OFFSET") then
+                local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",ent,true)
+                local lift=CFG.matLift+(B.highMat and 0.06 or 0)
+                local moved=pcall(vise.native.call,"ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",
+                    ent,x,y,z+lift,false,false,false,0.0)
+                if moved then p.floor=p.floor+lift end
+                log("BED: "..p.key.." lift="..lift.." ok="..tostring(moved))
+            end
             if p and p.key=="radio" then
                 p.handle=ent; p.radius=1.15; c.radio=p
                 pcall(radioOff,p)
             end
             if p and (p.key=="chair" or p.key=="bed") then
-                p.radius=p.key=="chair" and 1.15 or 1.35
+                p.radius=p.key=="chair" and 1.5 or 1.35
                 p.handle=ent
                 p.yaw=p.key=="chair" and facing(c.x-p.x,c.y-p.y) or c.yaw
                 local angle=(p.yaw+(p.key=="chair" and (CFG.chairYaw+(B.flip and math.pi or 0)) or 0))%(2*math.pi)
@@ -1495,6 +1580,7 @@ vise.on_tick(function(dt)
     end
 end)
 vise.on_unload(function(reason)
+    closeWheel()
     if reason~="shutdown" then
         pcall(closeContext,"unload")
         for _,c in pairs(remembered) do releaseLook(c) end
@@ -1520,5 +1606,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.12.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.13.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

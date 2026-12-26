@@ -1,7 +1,7 @@
-# Leonida Campfire v0.12.0 — prototype expérimental
+# Leonida Campfire v0.13.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.12.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.13.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -13,7 +13,15 @@ L’archive comprend l’édition VISE v0.12.0, l’ASI x64 et son code source v
 * Nettoyage automatique à plus de 70 m, à la mort et lors d'un rechargement normal du mod (dans la mesure où les natives restent disponibles).
 * Pas de feu de gameplay propagatif, explosion, dégâts volontaires, sauvegarde ou interaction multijoueur. La fumée dépend de l'effet du jeu.
 
+## Réglages après mise à jour
+
+Pour le premier essai, désactiver **Retourner la chaise**, **Assise haute**, **Couchage sureleve** et **Ancienne boombox rouge** dans VISE. Les anciennes préférences sont conservées. Ranger puis redéployer avec F8 et F7. Le tapis et la couverture sont relevés de 10 cm après leur placement au sol si SET_ENTITY_COORDS_NO_OFFSET est disponible. La pose du personnage suit cette correction. **Couchage sureleve** ajoute 6 cm au prochain camp. Les herbes hautes restent visibles.
+
 ## Boombox au camp
+
+Le modèle essayé par défaut est prop_am_radio_01a. **Ancienne boombox rouge** permet de reprendre prop_am_excon_boombox_01a. Le modèle rouge sert aussi de secours si le nouveau modèle est absent du catalogue. Aucun de ces objets n’a été confirmé comme émetteur en jeu ici.
+
+À proximité, choisir **Roue des stations** pour ouvrir la roue du module VISE ui_kit. Sélectionner une station au stick ou à la croix directionnelle, puis confirmer. Les stations sont numérotées par groupes de six. **Suite** passe au groupe suivant. Il s’agit du sélecteur VISE. Je n’ai pas trouvé d’API vérifiée pour ouvrir le menu original de la boombox du jeu. Sans ui_kit ou HUD compatible, les commandes GameUI restent disponibles.
 
 Fermer le jeu et remplacer `scripts/leonida_campfire.luau`. Conserver les données de réglages et d’achats. Recréer le camp. La boombox est incluse gratuitement, éteinte au départ. Le réglage **Boombox au prochain camp** dans VISE permet de désactiver son installation.
 
@@ -32,9 +40,9 @@ Fermer le jeu, remplacer uniquement `scripts/leonida_campfire.luau` et conserver
 
 ### S’asseoir face au feu
 
-Activer la chaise achetée dans VISE. La chaise est placée dans l’axe du joueur, 1,25 m devant lui et 1,75 m avant le centre du feu. Approcher à 1,15 m et choisir **S'asseoir face au feu**. Si le jeu ne confirme aucune pose au bout de 3 s, le mod essaie de faire asseoir le personnage au sol 65 cm devant la chaise. La touche **Se relever** ou Échap termine la pause.
+Activer la chaise dans VISE. Le siège se trouve 1,45 m devant le joueur et 1,55 m avant le centre du feu. Le dossier a été inversé par rapport à la v0.12.0. Approcher à 1,50 m, choisir **S'asseoir face au feu**. La première pose vise une hauteur de 40 cm. Si elle ne démarre pas après 3 s, le script demande une pose inclinée puis, après 3 s supplémentaires, une pose au sol devant la chaise. Une tâche déjà active empêche ces tentatives. **Se relever** ou Échap termine la pause.
 
-Dans VISE → Extensions & Custom Menus → Leonida Campfire, **Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 40 cm à la prochaine pose si le personnage est trop bas. Le mod demande au jeu de désactiver la collision du siège et du tapis pour éviter que le personnage soit repoussé. Ils peuvent donc être traversés.
+**Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 6 cm à la prochaine pose. Le mod demande au jeu de désactiver les collisions du siège et du tapis pour éviter que le personnage soit repoussé. Ils peuvent donc être traversés. Les décalages sont des estimations. Consulter les lignes POSE et BED dans vise.log pour connaître les valeurs demandées au moteur.
 
 ### Dormir
 
@@ -129,14 +137,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.12.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.13.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.12.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.13.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.
