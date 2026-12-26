@@ -1,11 +1,23 @@
-# Leonida Campfire v0.16.0 — prototype expérimental
+# Leonida Campfire v0.17.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
 Le dépôt conserve les anciennes éditions autonomes et le code source. Le ZIP Kerosene reste en v0.15.0. Aucun chargeur fourni.
 
-## Commandes directes • édition VISE 0.16.0
+## Cuisine au feu et couchage • v0.17.0
 
-Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
+Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ranger et recréer le camp. Le module caméra facultatif reste en v0.16.0. Pour les versions plus anciennes, suivre aussi les instructions de mise à jour des deux fichiers ci-dessous.
+
+1. Ouvrir F9 ou LS / L3 + →, puis **Équipement et options → GPS : magasin de camping**. Au magasin, ouvrir **Provisions**. Le lot de trois légumes coûte 6 $ et celui de deux poissons 10 $ en argent du jeu. Ils ne font pas partie du kit de camping.
+2. Debout près du feu ou de la chaise, sélectionner **Cuisiner**. Choisir **Légumes grillés** (deux légumes) ou **Papillote** (un poisson et un légume). Le réchaud est facultatif. Rester à moins de 3 m pendant quatre secondes. La cuisson utilise un compteur, sans animation de gril. Annuler ou quitter la zone conserve les ingrédients.
+3. Choisir **Cuisiner → Manger** pour consommer une portion. Après trois secondes de pose confirmée, le mod demande au jeu jusqu’à 15 points d’endurance pour les légumes et 30 pour la papillote, dans la limite du maximum. Si l’endurance est pleine ou si l’animation échoue, la portion reste disponible. Les ingrédients et les plats sont sauvegardés dans le stock du mod, partagé entre les protagonistes. Consulter **Équipement et options** pour les quantités.
+
+**Chaise.** Une fois assis, seule la commande **Se relever** reste affichée. La musique en cours peut continuer. Régler la station à la boombox ou dans les options, debout.
+
+**Herbe.** Le mod demande au jeu d’activer la collision du tapis. Le coussin reste sans collision pour laisser la tête se poser. La végétation peut traverser les objets, même solides. Dans les herbes hautes, activer **Équipement et options → Couchage surélevé**, puis ranger et recréer le camp. La surélévation totale demandée passe de 10 à 22 cm. Désactiver cette option sur sol nu si le tapis flotte.
+
+## Commandes directes • édition VISE 0.17.0
+
+Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour une version antérieure à la v0.16.0, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
 
 | Action | Clavier par défaut | Xbox / PlayStation |
 |---|---|---|
@@ -50,7 +62,7 @@ Fermer le jeu et remplacer `scripts/leonida_campfire.luau`. Conserver les donné
 1. Approcher du poste posé à droite du foyer (1,65 m à droite et 1,20 m vers le joueur). À moins de 1,15 m du poste, choisir **Boombox → Allumer**.
 2. Choisir **Station suivante** ou **Station precedente** pour parcourir les stations déverrouillées. Le numéro affiché correspond à leur ordre après suppression des doublons et de la position OFF.
 3. **Reglages → Changer le volume** passe de 50 % à 75 %, 100 %, 25 %, puis 50 % si la native de volume est disponible. **Retour → Eteindre** arrête le poste.
-4. Depuis la chaise, utiliser les commandes à côté de **Se relever** pour allumer ou éteindre la radio, passer à la station suivante ou régler le volume. Les commandes existent aussi dans le sous-menu VISE du mod à proximité du feu.
+4. Se relever avant de régler la radio. Le menu radio reste accessible près du poste.
 
 Le script utilise uniquement les stations de l’installation locale. Il ne contient aucun enregistrement. Chaque camp repart avec la première station et un volume demandé de 50 %. Le mod demande l’arrêt avant suppression du poste au rangement, à l’éloignement et au rechargement normal.
 
@@ -64,7 +76,7 @@ Fermer le jeu, remplacer le script et le module caméra et conserver les donnée
 
 Activer la chaise dans F9 → Équipement et options. Le siège se trouve 1,45 m devant le joueur et 1,55 m avant le centre du feu. Le dossier a été inversé par rapport à la v0.12.0. Approcher à 1,50 m, choisir **S'asseoir face au feu**. La première tentative demande une approche sans téléportation. La pose vise 44 cm de hauteur et 25 cm vers le feu depuis le centre du siège, soit 22 cm plus en avant et 4 cm plus haut qu’en v0.13.0. Si elle ne démarre pas après 3 s, le script demande une pose inclinée puis, après 3 s supplémentaires, une pose au sol devant la chaise. Une tâche déjà active empêche ces tentatives. **Se relever** ou Échap termine la pause.
 
-**Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 6 cm à la prochaine pose. Le mod active les collisions de la chaise et laisse le tapis traversable. Si le bassin traverse encore le dossier, ajuster chairForward par pas de 0,03 dans le script, puis recharger. Si le personnage flotte, désactiver Assise haute. Les décalages sont des estimations. Consulter les lignes POSE et BED dans vise.log pour connaître les valeurs demandées au moteur.
+**Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 6 cm à la prochaine pose. Le mod demande la collision de la chaise et du tapis. Si le bassin traverse encore le dossier, ajuster chairForward par pas de 0,03 dans le script, puis recharger. Si le personnage flotte, désactiver Assise haute. Les décalages sont des estimations. Consulter les lignes POSE et BED dans vise.log pour connaître les valeurs demandées au moteur.
 
 ### Dormir
 
@@ -112,7 +124,7 @@ Le mod ajoute une interaction GameUI autour de ces points. Aucun vendeur ou cata
 | Réchaud | 55 $ | Décor, sans cuisine |
 | Kit complet | 149 $ | Tous les articles ci-dessus, un bois et dix allumettes |
 
-Le kit est vendu une fois à prix fixe, sans remise sur les articles déjà acquis. Le **Mode realiste** est désactivé par défaut. En mode libre, le feu et le sommeil restent gratuits, les consommables sont conservés. En mode réaliste, le stock diminue seulement après création du foyer et obtention de l’effet. Le sac est requis pour dormir en mode réaliste. Les achats permanents restent acquis après rangement.
+Les provisions sont vendues séparément. Le kit est vendu une fois à prix fixe, sans remise sur les articles déjà acquis. Le **Mode realiste** est désactivé par défaut. En mode libre, le feu et le sommeil restent gratuits, les consommables sont conservés. En mode réaliste, le stock diminue seulement après création du foyer et obtention de l’effet. Le sac est requis pour dormir en mode réaliste. Les achats permanents restent acquis après rangement.
 
 ### Argent du jeu et sauvegardes
 
@@ -147,14 +159,14 @@ L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le mot
 ## Édition native ASI v0.4.0 et sommeil
 **Ancienne édition autonome sans page Kerosene :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.16.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.17.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.16.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.17.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

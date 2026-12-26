@@ -120,3 +120,8 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 
 - [Entrées manette VISE](https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau) et [signature de GET_PED_BONE_COORDS](https://github.com/letilav0/VISE/blob/main/docs/re-shards/sweep-ped-entity-player-1.0.2.1.md) h,i32,v3 vers v3. [ViceHook main.h](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/main.h) documente SKEL_HEAD 0x5226. Les décalages du coussin sont expérimentaux.
 - [Audit du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) pour les limites de récupération. Aucun déclencheur du film de sommeil des résidences vérifié.
+
+## v0.17.0
+
+- [Scénarios VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour stand_eat_handheldfood (0xA399EA23).
+- [Déclarations VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/natives.hpp) et [exemple ped_companions](https://github.com/letilav0/VISE/blob/main/scripts/examples/ped_companions.luau) pour la lecture et la modification de l’endurance. Les prix et gains sont des choix du mod.

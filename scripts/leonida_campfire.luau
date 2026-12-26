@@ -1,4 +1,4 @@
--- Leonida Campfire 0.16.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.17.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, pillowDrop=0.13, matLift=0.10,
@@ -226,7 +226,10 @@ local function hud()
         local alpha=rest.phase=="out" and math.min(1,rest.elapsed/0.5) or 0
         if rest.phase=="in" then alpha=1-math.min(1,rest.elapsed/0.5) end
         if alpha>0 then vise.ui.draw_rect(0,0,w,h,0,0,0,alpha) end
-        if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1)
+        if rest.recipe then
+            local progress=rest.phase=="cook" and math.min(100,math.floor(rest.elapsed*25)) or math.min(100,math.floor(rest.observed*100/3))
+            vise.ui.draw_text(w*0.36,h*0.84,rest.recipe.label.." / "..progress.."%",1,1,1,1)
+        elseif alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1)
         elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,"Repos : annuler via interaction / Echap",1,1,1,1) end
         return
     end
@@ -264,7 +267,8 @@ local goods={
     {"chair","Chaise",25,nil,"prop_am_chair_camping_01a",0,-1.55},
     {"lamp","Lanterne",40,nil,"prop_am_lantern_01a",1.8,1.3},
     {"stove","Rechaud",55,nil,"prop_am_camping_stove_01a",2.7,1.3},
-    {"kit","Kit complet",149}
+    {"kit","Kit complet",149},
+    {"veg","3 legumes",6,3},{"fish","2 poissons",10,2}
 }
 local shop={note="",site=nil,actor=nil}
 local function duplicate(t)
@@ -279,6 +283,11 @@ local function readGear()
     for _,it in ipairs(goods) do
         local n=v[it[1]]
         if n~=nil and (type(n)~="number" or n<0 or n>1000000 or n%1~=0) then return {blocked=true} end
+    end
+    for _,key in ipairs({"grilled","papillote"}) do
+        local n=v[key]
+        if n==nil then n=0 end
+        if type(n)~="number" or n<0 or n>1000000 or n%1~=0 then return {blocked=true} end
     end
     -- Preserve old ownership records, including on downgrade.
     if v.small==1 or v.large==1 then
@@ -306,7 +315,7 @@ local function buy(i)
     if not it[4] and owns(it[1]) then return "Deja acquis" end
     local d=duplicate(gear)
     for j,item in ipairs(goods) do
-        if j==i or i==8 then
+        if j==i or (i==8 and j<=8) then
             local k=item[1]
             if item[5] and not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",vise.mm3_64(item[5])) then return "Modele absent" end
             d[k]=item[4] and ((d[k] or 0)+item[4]) or 1
@@ -360,7 +369,7 @@ local function initOptions()
     page:add_toggle("lowPillow","Coussin plus bas (-4 cm)","Au prochain camp.",B.lowPillow,function(on)
         B.lowPillow=on;commitBindings()
     end)
-    page:add_toggle("highMat","Couchage sureleve","Ajouter 6 cm au prochain camp sur terrain irregulier.",B.highMat,function(on)
+    page:add_toggle("highMat","Couchage sureleve","Ajouter 12 cm au prochain camp dans les herbes.",B.highMat,function(on)
         B.highMat=on; commitBindings()
     end)
     action("radioPower","Boombox / marche-arret","A proximite du feu.","radio:power")
@@ -372,6 +381,7 @@ local function initOptions()
         local d=duplicate(gear); d.real=on
         if not gear.pending and not storeGear(d) then log("SHOP: sauvegarde impossible.") end
     end)
+    action("foodstock","Mes provisions","Ingredients et plats disponibles.","foodstock")
     action("stock","Inventaire camping","Quantites partagees entre les personnages. Voir aussi vise.log.","stock")
     for j=5,7 do
         local k,label=goods[j][1],goods[j][2]
@@ -408,6 +418,7 @@ local function refreshOptions()
     page:set_toggle("oldBox",B.oldBox)
     page:set_toggle("radioEnabled",B.radio)
     page:set_toggle("real",gear.real==true)
+    page:set_label("foodstock","Legumes "..(gear.veg or 0).." / Poissons "..(gear.fish or 0).." / Plats "..((gear.grilled or 0)+(gear.papillote or 0)))
     page:set_label("stock","Bois "..(gear.wood or 0).." / Allumettes "..(gear.matches or 0)..(owns("lighter") and " / Briquet" or "")..(owns("bag") and " / Sac" or ""))
     for j=5,7 do
         local k=goods[j][1]
@@ -1020,13 +1031,85 @@ local function pauseAtCamp(mode)
     if not pose(rest,90000) then rest=nil; return end
     log("CAMP: "..mode)
 end
+-- Only the fire opens this kitchen. Keep ingredients until cooking completes.
+local recipes={
+    {key="grilled",label="Legumes grilles",veg=2,fish=0,energy=15},
+    {key="papillote",label="Papillote",veg=1,fish=1,energy=30}
+}
+local EAT=0xA399EA23 -- stand_eat_handheldfood
+local function enough(r)
+    return (gear.veg or 0)>=r.veg and (gear.fish or 0)>=r.fish
+end
+local function staminaRoom(h)
+    local ok,cur=pcall(vise.native.call,"PED::_GET_PED_STAMINA","h->f32",h)
+    local valid,cap=pcall(vise.native.call,"PED::_GET_PED_MAX_STAMINA","h->f32",h)
+    if ok and valid and type(cur)=="number" and type(cap)=="number" and cur>=0 and cap>0 and cap<100000 then
+        return math.max(0,cap-cur)
+    end
+end
+local function startMeal(mode,i)
+    local r=recipes[i]
+    if rest or not r or not canInteract() then return end
+    if gear.blocked or gear.pending then log("SHOP: Stockage bloque.") return end
+    local h=camp.owner
+    if mode=="cook" then
+        if not enough(r) then log("SHOP: Ingredients manquants. Voir Provisions en magasin.") return end
+        if (gear[r.key] or 0)>=1000000 then log("SHOP: Stock plein.") return end
+        rest={phase="cook",elapsed=0,recipe=r}
+        return
+    end
+    if not owns(r.key) then log("SHOP: Aucune portion.") return end
+    for _,name in ipairs({"PED::_GET_PED_STAMINA","PED::_GET_PED_MAX_STAMINA","PED::CHANGE_PED_STAMINA",
+        "TASK::TASK_START_SCENARIO_IN_PLACE_HASH","PED::IS_PED_USING_ANY_SCENARIO",
+        "PED::IS_PED_USING_SCENARIO_HASH","TASK::CLEAR_PED_TASKS"}) do
+        if not vise.native.resolve(name) then log("SHOP: Repas indisponible sur cette version.") return end
+    end
+    local room=staminaRoom(h)
+    if not room or room<=0 then log("SHOP: Endurance pleine ou indisponible.") return end
+    if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then log("SHOP: Terminer l'action en cours.") return end
+    rest={phase="eat",elapsed=0,actor=h,hash=EAT,recipe=r,observed=0}
+    local ok=pcall(pose,rest,12000)
+    if not ok then stopRest();log("SHOP: Animation indisponible.") end
+end
+local function mealTick(r,dt)
+    if not canInteract() or gear.pending or gear.blocked then stopRest();return end
+    local dish=r.recipe
+    if r.phase=="cook" then
+        if r.elapsed<4 then return end
+        stopRest()
+        if not enough(dish) then return end
+        local d=duplicate(gear)
+        d.veg=(d.veg or 0)-dish.veg;d.fish=(d.fish or 0)-dish.fish
+        d[dish.key]=(d[dish.key] or 0)+1
+        if storeGear(d) then log("SHOP: "..dish.label.." en stock. Cuisiner > Manger.")
+        else log("SHOP: Sauvegarde impossible, ingredients conserves.") end
+        return
+    end
+    if not scenarioIs(r.actor,EAT) then
+        if r.started or r.elapsed>=4 then stopRest();log("SHOP: Repas interrompu, portion conservee.") end
+        return
+    end
+    r.started=true;r.observed=r.observed+dt
+    if r.observed<3 then return end
+    local room=staminaRoom(r.actor)
+    stopRest()
+    if not room or room<=0 or not owns(dish.key) then log("SHOP: Portion conservee.") return end
+    local old=gear
+    local d=duplicate(old);d[dish.key]=d[dish.key]-1
+    if not storeGear(d) then log("SHOP: Sauvegarde impossible, repas annule.") return end
+    local ok,applied=pcall(vise.native.call,"PED::CHANGE_PED_STAMINA","h,f32->b",r.actor,math.min(room,dish.energy))
+    if ok and applied==true then log("SHOP: "..dish.label.." / endurance recuperee.")
+    elseif storeGear(old) then log("SHOP: Endurance refusee, portion restituee.")
+    else log("SHOP: Erreur de restitution. Verifier le stock.") end
+end
 local function restTick(dt)
     if not rest then return end
     if rest.phase~="in" and pressed("ESCAPE") then
-        stopRest(); log("Repos annule."); return
+        local food=rest.recipe;stopRest(); log(food and "SHOP: Preparation annulee." or "Repos annule."); return
     end
     local delta=math.min(math.max(dt,0),0.25)
     rest.elapsed=rest.elapsed+delta
+    if rest.phase=="cook" or rest.phase=="eat" then mealTick(rest,delta);return end
     if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
     if not canInteract(rest.target) or (rest.phase~="pause" and not canRest(rest.target)) then stopRest(); log("Repos annule : heure non modifiee."); return end
     if rest.simple and vise.native.resolve("PED::IS_PED_USING_ANY_SCENARIO")
@@ -1207,7 +1290,7 @@ local function waypoint()
     if page then page:set_label("shopgps",msg) end
 end
 local function catalog(stage)
-    if stage=="kitinfo" then return {"Voir prix","Retour"},{"show:confirm8","show:list7"},"Tout inclus / doublons sans remise" end
+    if stage=="kitinfo" then return {"Voir prix","Retour"},{"show:confirm8","show:list7"},"Materiel hors vivres / sans remise" end
     if stage=="receipt" then return {"Continuer","Fermer"},{"show:list1","close"},shop.note end
     local i=tonumber(stage:match("^confirm(%d+)$"))
     if i then
@@ -1223,11 +1306,11 @@ local function catalog(stage)
             labels[#labels+1]=it[2]..(acquired and " (acquis)" or " $"..it[3])
             actions[#actions+1]=acquired and "show:list"..i or (j==8 and "show:kitinfo" or "show:confirm"..j)
         end
-        labels[3]=i==7 and "Debut" or "Suite"; actions[3]="show:list"..(i==7 and 1 or i+2)
+        labels[3]=i==9 and "Debut" or "Suite"; actions[3]="show:list"..(i==9 and 1 or i+2)
         labels[4]="Fermer"; actions[4]="close"
-        return labels,actions,"Camping "..((i+1)/2).."/4"
+        return labels,actions,"Camping "..((i+1)/2).."/5"
     end
-    return {"Rayon camping"},{"show:list1"},"Leonida Outdoor Supply"
+    return {"Rayon camping","Provisions"},{"show:list1","show:list9"},"Leonida Outdoor Supply"
 end
 local chosenHours=6
 local function groupSpec(stage)
@@ -1251,6 +1334,12 @@ local function groupSpec(stage)
             {prefix..":"..chosenHours,"more","less",back}
     elseif stage=="bed" then
         return {"Se reposer","Consulter le telephone","Dormir","Retour"},{"pause:rest","pause:phone","show:sleep","close"}
+    elseif stage=="kitchen" then
+        return {"Legumes grilles (2 legumes)","Papillote (1 poisson + 1 legume)","Manger","Retour"},
+            {"cook:1","cook:2","show:meals","close"}
+    elseif stage=="meals" then
+        return {"Legumes grilles x"..(gear.grilled or 0),"Papillote x"..(gear.papillote or 0),"Retour"},
+            {"eat:1","eat:2","show:kitchen"}
     elseif stage=="social" and guest then
         local who=guest.name=="jason" and "Jason" or "Lucia"
         return {"On se pose ?","Prendre un verre","Se dire au revoir","Retour"},
@@ -1261,16 +1350,14 @@ local function groupSpec(stage)
     elseif stage=="invite" then
         return {"Inviter Lucia","Inviter Jason","Fermer","Retour"},{"invite:lucia","invite:jason","close","show:root"}
     elseif stage=="cancel" then
+        if rest and rest.phase=="cook" then return {"Annuler la cuisson"},{"cancel_rest"} end
+        if rest and rest.phase=="eat" then return {"Annuler le repas"},{"cancel_rest"} end
         if rest and rest.phase=="pause" then
             if rest.hash==LOUNGE and rest.target and rest.target.key=="bed" then
                 return {"Se relever","Dormir"},{"cancel_rest","show:lying"}
             end
             if rest.shared then return {"Se relever","Discuter"},{"cancel_rest","show:talk"},"Un moment a deux" end
-            if rest.target and rest.target.key=="chair" and camp and camp.radio then
-                local r=camp.radio
-                return {"Se relever",r.on and "Eteindre la radio" or "Allumer la radio","Station suivante","Volume"},
-                    {"cancel_rest","radio:power","radio:next","radio:volume"}
-            end
+            if rest.target and rest.target.key=="chair" then return {"Se relever"},{"cancel_rest"} end
             return {"Se relever"},{"cancel_rest"},"Au camp"
         end
         return {"Annuler le repos"},{"cancel_rest"}
@@ -1285,7 +1372,10 @@ local function groupSpec(stage)
         return {"Boombox","Roue des stations","Interagir avec le feu"},{"show:radio","radio:wheel","show:root"}
     end
     if spot and spot.key=="chair" then
-        return {"S'asseoir face au feu","Interagir avec le feu"},{"pause:chair","show:root"}
+        if nearCamp then
+            return {"S'asseoir face au feu","Interagir avec le feu","Cuisiner"},{"pause:chair","show:root","show:kitchen"}
+        end
+        return {"S'asseoir face au feu"},{"pause:chair"}
     end
     if nearBed then
         local labels={"Utiliser le couchage","Sans animation"}
@@ -1293,7 +1383,7 @@ local function groupSpec(stage)
         if nearCamp then labels[3]="Interagir avec le feu"; actions[3]="show:root" end
         return labels,actions
     end
-    return {"Interagir avec le feu"},{"show:root"}
+    return {"Interagir avec le feu","Cuisiner"},{"show:root","show:kitchen"}
 end
 local function contextTick(dt,allowed)
     local ui,why=uiAvailable()
@@ -1382,7 +1472,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.16.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.17.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1471,10 +1561,9 @@ local function step(dt)
         end
         action=nil
     end
-    local seated=rest and rest.phase=="pause" and rest.target and rest.target.key=="chair" and canInteract(rest.target)
-    if action and action:match("^radio:") and (not rest or seated) then
+    if action and action:match("^radio:") and not rest then
         local r=camp and camp.radio
-        if r and exists(r.handle) and (nearCamp or spot==r or seated) then
+        if r and exists(r.handle) and (nearCamp or spot==r) then
             local ok,err=pcall(radioControl,r,action:sub(7))
             if not ok then
                 log("RADIO: "..tostring(err)); pcall(radioOff,r); radioNote(r,"Erreur audio")
@@ -1482,7 +1571,11 @@ local function step(dt)
             if spot==r then context.stage=action=="radio:volume" and "volume" or "radio" end
         else log("RADIO: approchez du poste ou verifiez les API.") end
     end
-    if action=="gps" then waypoint()
+    if action=="foodstock" then
+        log("SHOP: Legumes "..(gear.veg or 0).." / Poissons "..(gear.fish or 0).." / Grilles "..(gear.grilled or 0).." / Papillotes "..(gear.papillote or 0))
+    elseif action and (action:match("^cook:[12]$") or action:match("^eat:[12]$")) then
+        startMeal(action:match("^(%a+):"),tonumber(action:sub(-1)))
+    elseif action=="gps" then waypoint()
     elseif action=="stock" then
         for _,it in ipairs(goods) do log("SHOP: "..it[2].." = "..(gear[it[1]] or 0)) end
     elseif site and action and action:match("^buy:%d+$") then
@@ -1501,7 +1594,7 @@ local function step(dt)
             rest.elapsed,rest.observed=0,0
             log("SLEEP: conserver la pose allongee.")
         end
-    elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
+    elseif action=="cancel_rest" then local food=rest and rest.recipe;stopRest(); log(food and "SHOP: Preparation annulee." or "Repos annule via GameUI.")
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
@@ -1588,7 +1681,7 @@ local function step(dt)
             local p=c.props[c.index-2]
             if p and (p.key=="bed" or p.key=="blanket") and vise.native.resolve("ENTITY::SET_ENTITY_COORDS_NO_OFFSET") then
                 local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",ent,true)
-                local lift=CFG.matLift+(B.highMat and 0.06 or 0)
+                local lift=CFG.matLift+(B.highMat and 0.12 or 0)
                 if p.key=="blanket" then
                     p.drop=CFG.pillowDrop+(B.lowPillow and 0.04 or 0)
                     lift=c.bed.floor-p.floor-p.drop
@@ -1616,7 +1709,7 @@ local function step(dt)
                     vise.native.call("ENTITY::SET_ENTITY_HEADING","h,f32->",ent,angle)
                 end
                 if vise.native.resolve("ENTITY::SET_ENTITY_COLLISION") then
-                    vise.native.call("ENTITY::SET_ENTITY_COLLISION","h,b,b,b->",ent,p.key=="chair",true,false)
+                    vise.native.call("ENTITY::SET_ENTITY_COLLISION","h,b,b,b->",ent,true,true,false)
                 end
             end
             vise.native.call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ent,true)
@@ -1703,5 +1796,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.16.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.17.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end

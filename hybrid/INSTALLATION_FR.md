@@ -1,10 +1,22 @@
-# Leonida Campfire 0.16.0 • GTA VI solo 1.0.2.1
+# Leonida Campfire 0.17.0 • GTA VI solo 1.0.2.1
 
 Choisir une seule édition. Quitter le jeu avant de remplacer les fichiers. Garder une copie de la sauvegarde et des anciens scripts hors des dossiers chargés. Les deux ASI sont compilés pour Windows x64, sans chargeur inclus. Aucun lancement dans le jeu ni sur Victory Bogdy 3.1.1 n’a été effectué.
 
-## Commandes directes • édition VISE 0.16.0
+## Cuisine au feu et couchage • v0.17.0
 
-Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
+Depuis la v0.16.0, remplacer uniquement `scripts/leonida_campfire.luau` puis ranger et recréer le camp. Le module caméra facultatif reste en v0.16.0. Pour les versions plus anciennes, suivre aussi les instructions de mise à jour des deux fichiers ci-dessous.
+
+1. Ouvrir F9 ou LS / L3 + →, puis **Équipement et options → GPS : magasin de camping**. Au magasin, ouvrir **Provisions**. Le lot de trois légumes coûte 6 $ et celui de deux poissons 10 $ en argent du jeu. Ils ne font pas partie du kit de camping.
+2. Debout près du feu ou de la chaise, sélectionner **Cuisiner**. Choisir **Légumes grillés** (deux légumes) ou **Papillote** (un poisson et un légume). Le réchaud est facultatif. Rester à moins de 3 m pendant quatre secondes. La cuisson utilise un compteur, sans animation de gril. Annuler ou quitter la zone conserve les ingrédients.
+3. Choisir **Cuisiner → Manger** pour consommer une portion. Après trois secondes de pose confirmée, le mod demande au jeu jusqu’à 15 points d’endurance pour les légumes et 30 pour la papillote, dans la limite du maximum. Si l’endurance est pleine ou si l’animation échoue, la portion reste disponible. Les ingrédients et les plats sont sauvegardés dans le stock du mod, partagé entre les protagonistes. Consulter **Équipement et options** pour les quantités.
+
+**Chaise.** Une fois assis, seule la commande **Se relever** reste affichée. La musique en cours peut continuer. Régler la station à la boombox ou dans les options, debout.
+
+**Herbe.** Le mod demande au jeu d’activer la collision du tapis. Le coussin reste sans collision pour laisser la tête se poser. La végétation peut traverser les objets, même solides. Dans les herbes hautes, activer **Équipement et options → Couchage surélevé**, puis ranger et recréer le camp. La surélévation totale demandée passe de 10 à 22 cm. Désactiver cette option sur sol nu si le tapis flotte.
+
+## Commandes directes • édition VISE 0.17.0
+
+Aucune page du mod dans le menu VISE ni dans Pause. VISE reste nécessaire pour exécuter le script et les interactions du jeu. Pour une version antérieure à la v0.16.0, quitter le jeu puis remplacer **les deux fichiers**, y compris l’ancien Leonida_camera.asi qui enregistrait le raccourci Pause. Si tu ne veux pas de caméra, retirer cet ASI. Recréer le camp pour appliquer les changements.
 
 | Action | Clavier par défaut | Xbox / PlayStation |
 |---|---|---|

@@ -206,3 +206,7 @@ Contrôleur du camp C++ 17/17, dont les commandes externes et les quatre durées
 ## v0.16.0 • commandes directes
 
 Compilation Luau réussie, contrôle strict VISE de 179 noms de natives sans avertissement ni erreur. 79/79 scénarios Lua et 92/92 avec les tests étendus Luau. Les tests de publication dans le menu VISE ont été retirés avec cette intégration. Couverture des 12 durées, des touches, de la manette simulée, du refus des coordonnées de tête aberrantes et du réglage supplémentaire de hauteur. Test C++ du cycle de la caméra réussi, ASI Windows x64 recompilé sans entrée Pause. Aucun lancement du jeu. À vérifier sur Victory, notamment les conflits éventuels avec les raccourcis du jeu, le placement sur sol irrégulier et les deux protagonistes.
+
+## v0.17.0
+
+Compilation Luau réussie. Validation stricte de 190 noms de natives sans erreur ni avertissement. 86/86 scénarios Lua et 99/99 en comptant les tests étendus Luau. Les tests simulent les achats, la séparation entre matériel et nourriture, les recettes, la conservation des plats après rechargement, les annulations et échecs, le plafond d’endurance, la commande unique sur la chaise, la demande de collision et les deux hauteurs du tapis. ZIP testé et script comparé octet par octet. Aucun essai dans GTA VI. Vérifier surtout les contrôles contextuels, le démarrage du scénario de repas, le gain d’endurance, les collisions et la végétation. L’animation de cuisine et la suppression de végétation ne sont pas implémentées.
