@@ -148,3 +148,11 @@ PASS 18/18
 - 27/27 scénarios dans le faux hôte sans extension et 37/37 avec le vrai menu_bridge de VISE main (les 27 sont inclus).
 - Nouveaux tests : contextualisation à proximité, navigation manette, annulation du sommeil, refus du scénario sans changement d'heure, invitation du modèle opposé, refus du même modèle, unicité et renvoi de l'invité, nettoyage après retour asynchrone tardif, refus de toucher un acteur protégé.
 - Le test simule la confirmation de l'animation et la création du PNJ ; aucun test matériel manette, moteur GTA VI, disponibilité visuelle des modèles ou scénario réellement joué. Versions ASI et ViceHook Lua inchangées.
+
+
+## v0.6.1 — interaction VISE GameUI
+- Compilation Luau 0.751 réussie ; validateur strict VISE : 87 noms, 0 erreur, 0 avertissement.
+- 34/34 tests dans le faux hôte sans extension menu et 47/47 sous Luau avec le vrai menu_bridge.luau VISE (les 34 sont inclus). 18/18 tests de régression ViceHook Lua. Les 16 tests ASI v0.4.0 sont inchangés.
+- Tests GameUI avec API simulée selon la documentation : proximité, ouverture par sélection native, navigation et retour, choix du sommeil et annulation, invitation, fermeture à l'éloignement, réinitialisation de la génération du bridge, erreur de fermeture transitoire et réessai, API manquante, fonctionnement sans overlay ni API manette.
+- Tests invités : clés 64-bit des deux protagonistes, contrôle de type ped, identité du joueur, protection du partenaire/perschar, résultat de création différé, modèle exact, requête de visibilité, renvoi et nettoyage. Les appels natifs sont simulés, pas exécutés dans le jeu.
+- À tester en jeu : affichage réel des prompts/glyphes, choix par la manette, animation effective, disponibilité des modèles, apparition du PNJ, effets sur les missions et compatibilité exacte du runtime VISE installé. Aucun lancement GTA VI/Bogdy effectué.

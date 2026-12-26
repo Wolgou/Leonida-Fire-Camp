@@ -10,7 +10,9 @@ local function scenario(options)
     local function define(n, sig, f) natives[n]={sig,f} end
     local function yes() return true end
     local function no() return false end
-    m.clock=22; m.advances=0; m.scenarios={}; m.guestSpawns=0; m.padConnected=options.pad or false
+    m.clock=22; m.advances=0; m.scenarios={}; m.guestSpawns=0; m.models={}; m.guestModel=nil; m.visible={}; m.groups={}; m.gen=1; m.groupNext=0; m.closed=0; m.polls=0
+    local lucia="0x6B13B6B43F959856"; local jason="0xFBF1DAE41545B75D"
+    m.playerModel=options.playerLucia and lucia or jason
     local function noop() end
     define("PLAYER::PLAYER_PED_ID","->h",function() return h(1) end)
     define("CLOCK::ADD_TO_CLOCK_TIME","i32,i32,i32->",function(hours,minutes,seconds)
@@ -26,13 +28,21 @@ local function scenario(options)
     define("PED::IS_PED_USING_SCENARIO_HASH","h,u32->b",function(e,hash) return m.scenarios[e]==hash end)
     define("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",function(e) return m.scenarios[e]~=nil end)
     define("TASK::CLEAR_PED_TASKS","h,b->",function(e) assert(e==h(1) and m.scenarios[e]==0xCCB80502); m.scenarios[e]=nil; m.animStops=(m.animStops or 0)+1 end)
-    define("ENTITY::GET_ENTITY_MODEL","h->u64",function() return "player_jason" end)
-    define("STREAMING::IS_MODEL_A_PED","u64->b",function(model) return model=="player_lucia" or model=="player_jason" end)
+    define("ENTITY::GET_ENTITY_MODEL","h->u64",function(e) return e==h(1) and m.playerModel or m.models[e] end)
+    define("PLAYER::GET_PLAYER_INDEX","->i32",function() return 0 end)
+    define("PLAYER::_GET_PLAYER_CHARACTER_HASH","i32->u32",function() return options.playerLucia and 0xD058819F or 0x072B3FF4 end)
+    define("PLAYER::_GET_PARTNER_PED","->h",function() return options.partnerGuest and h(4) or nil end)
+    define("PERSCHAR::_IS_PERSISTENT_CHARACTER_VALID","h->b",function(e) return options.persistentGuest==true end)
+    define("ENTITY::SET_ENTITY_VISIBLE","h,b->",function(e,v) assert(e~=h(1) and m.objects[e] and v==true); m.visible[e]=v end)
+    define("ENTITY::SET_ENTITY_ALPHA","h,i32,b->",function(e,a,b) assert(e~=h(1) and m.objects[e] and a==255 and b==false) end)
+    define("STREAMING::IS_MODEL_A_PED","u64->b",function(model) return not options.missingGuestModel and (model==lucia or model==jason) end)
     define("PED::IS_PED_A_PLAYER","h->b",function(e) return e==h(1) or options.protectedGuest==true end)
-    define("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",function() return nil end)
+    define("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",function() return (options.invalidRecord or options.persistentGuest) and h(99) or nil end)
     define("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",function(model,x,y,z,hdg)
-        assert(model=="player_lucia"); m.next=m.next+1; m.guestSpawns=m.guestSpawns+1
-        m.pending[m.next]={left=options.guestDelay or 1,handle=h(m.next+1)}
+        assert(model==(options.playerLucia and jason or lucia),"wrong guest model")
+        if options.refuseGuest then return 0 end
+        m.next=m.next+1; m.guestSpawns=m.guestSpawns+1; m.guestModel=model
+        m.pending[m.next]={left=options.guestDelay or 1,handle=h(m.next+1),model=model}
         return m.next
     end)
     define("ENTITY::DOES_ENTITY_EXIST","h->b",function(e) return e==h(1) or m.objects[e]~=nil end)
@@ -56,7 +66,7 @@ local function scenario(options)
     define("VISE::_CREATE_RESULT","u32->i32,h",function(id)
         local p=assert(m.pending[id]); if p.left>0 then p.left=p.left-1; return 1,nil end
         if options.failSecond and id==2 then return 3,nil end
-        m.objects[p.handle]=true; return 2,p.handle
+        m.objects[p.handle]=true; m.models[p.handle]=p.model; return 2,p.handle
     end)
     define("VISE::_CREATE_RELEASE","u32->",function(id) m.pending[id]=nil end)
     define("ENTITY::SET_ENTITY_AS_MISSION_ENTITY","h,b,b->",noop)
@@ -64,7 +74,7 @@ local function scenario(options)
     define("ENTITY::FREEZE_ENTITY_POSITION","h,b->",noop)
     define("ENTITY::DELETE_ENTITY","buf->",function(b)
         assert(b.handle~=h(1),"attempt to delete player"); assert(m.objects[b.handle],"unknown entity")
-        m.objects[b.handle]=nil; m.scenarios[b.handle]=nil; m.deletes=m.deletes+1
+        m.objects[b.handle]=nil; m.scenarios[b.handle]=nil; m.models[b.handle]=nil; m.visible[b.handle]=nil; m.deletes=m.deletes+1
     end)
     define("GRAPHICS::USE_PARTICLE_FX_ASSET","i32->",noop)
     define("GRAPHICS::_START_PTFX_LOOPED_AT_COORD","i32,v3,v3,f32,b,b,b,b,i32->i32",function()
@@ -85,15 +95,47 @@ local function scenario(options)
         on_tick=function(f) m.tick=f end, on_unload=function(f) m.unload=f end,
         joaat=function(s) return 3000000000 end, mm3_64=function(s) return s end,
         input={just_pressed=function(k) return m.key==k end,is_down=function(k) return m.mods and (k=="CTRL" or k=="SHIFT") end,
-            pad_connected=function() return m.padConnected end,pad_is_down=function(k) return m.lb and k=="LB" end,
-            pad_just_pressed=function(k) return m.padKey==k end},
+            pad_connected=function() error("must not use raw controller polling") end,pad_is_down=function() error("must not use raw controller polling") end,
+            pad_just_pressed=function() error("must not use raw controller polling") end},
         native={available=yes, handle_valid=function(s) return type(s)=="string" and #s==16 end,
-            resolve=function(n) if not options.incompatible and natives[n] then return "0x1234" end end,
+            resolve=function(n) if not options.incompatible and n~=options.missingNative and natives[n] then return "0x1234" end end,
             call=function(n,s,...)
                 local d=assert(natives[n],n); assert(d[1]==s,n.." signature "..s)
                 m.calls[#m.calls+1]=n; return d[2](...)
             end}
     }
+    if options.gameUI then
+        env.vise.gameui={
+            available=function() return not m.uiUnavailable end,
+            generation=function() return m.gen end,
+            status=function() return "groups=prompts" end,
+            mission_flag=function() return m.mission==true end,
+            group=function(heading,choices)
+                if m.failGroup then return false,"not_supported" end
+                assert(type(heading)=="string" and #choices>=1 and #choices<=4)
+                assert(next(m.groups)==nil,"overlapping native group")
+                m.groupNext=m.groupNext+1; m.groups[m.groupNext]=choices; m.activeGroup=m.groupNext
+                return m.groupNext
+            end,
+            group_poll=function(id)
+                m.polls=m.polls+1
+                if not m.groups[id] then return false,"not_found" end
+                if m.pollFail then return false,"unavailable" end
+                local slot=m.selection
+                if slot then
+                    m.selection=nil; m.groups[id]=nil; m.activeGroup=nil
+                    return slot
+                end
+                return 0
+            end,
+            group_close=function(id)
+                if m.closeFail then m.closeFail=false; return false,"unavailable" end
+                if not m.groups[id] then return false,"not_found" end
+                m.groups[id]=nil; m.activeGroup=nil; m.selection=nil; m.closed=m.closed+1
+                return true
+            end,
+        }
+    end
     if options.viseMenu then
         m.command=options.previousCommand
         env.vise.menu={
@@ -113,8 +155,21 @@ local function scenario(options)
         self.key=nil
         for _,s in ipairs(self.logs) do assert(not s:find("Erreur native"),s) end
     end
-    function m:pad(k,lb)
-        self.padKey=k; self.lb=lb; self:run(1); self.padKey=nil; self.lb=false
+    function m:expectGroup(label)
+        for i=1,12 do
+            local choices=self.activeGroup and self.groups[self.activeGroup]
+            if choices and choices[1]==label then return end
+            self:run(1)
+        end
+        error("native group missing: "..label)
+    end
+    function m:choose(slot)
+        local choices=assert(self.activeGroup and self.groups[self.activeGroup],"no native group")
+        assert(choices[slot],"unknown native slot"); self.selection=slot; self:run(1)
+    end
+    function m:hasLog(word)
+        for _,s in ipairs(self.logs) do if s:find(word,1,true) then return true end end
+        return false
     end
     function m:empty() assert(next(self.objects)==nil and next(self.pending)==nil and not self.fx and not self.asset,"not empty") end
     return m
@@ -234,23 +289,87 @@ if realMenuBridge then
         assert(m.advances==1 and m.fx); m:click("remove"); m:run(5); m:empty()
     end
 end
-tests["controller contextual interaction"]=function()
-    local m=scenario({pad=true}); m:pad("DPAD_DOWN",true); assert(#m.draws==0)
-    m:run(30,"F7"); m.py=1; m:run(1); assert(has(m,"LB / L1 + Bas"))
-    m:pad("DPAD_DOWN",true); assert(has(m,"Inviter Lucia"))
-    m:pad("DPAD_RIGHT"); m:pad("A"); m:run(10)
+tests["native interaction without controller API or HUD"]=function()
+    local m=scenario({gameUI=true,noHud=true}); m:run(2); assert(not m.activeGroup)
+    m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
+    m:choose(3); m:expectGroup("6 heures"); m:choose(2); m:run(12)
     assert(m.advances==1 and m.clock==6 and m.animStarts==1 and m.animStops==1)
-    m:pad("DPAD_DOWN",true); m.py=12; m:run(1); assert(not has(m,"Inviter Lucia"))
+    m:expectGroup("Interagir avec le feu"); m.py=12; m:run(2); assert(not m.activeGroup)
+end
+tests["native duration back neither sleeps nor removes"]=function()
+    local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure")
+    m:choose(4); m:expectGroup("Dormir"); assert(m.advances==0 and m.fx)
+    m:choose(1); m:expectGroup("1 heure"); m:choose(1); m:run(12)
+    assert(m.advances==1 and m.clock==23)
+end
+tests["native group cleanup and retry"]=function()
+    local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    local before=m.polls; m.closeFail=true; m.py=10; m.selection=1; m:run(8)
+    assert(not m.activeGroup and m.polls==before and m.closed==1)
+    m.py=1; m:expectGroup("Interagir avec le feu"); m.unload("reload"); assert(not m.activeGroup); m:empty()
+end
+tests["native bridge generation change and mission guard"]=function()
+    local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m.groups={}; m.activeGroup=nil; m.gen=2; m.groupNext=0; m:run(2)
+    assert(m.activeGroup and m.closed==0)
+    m.mission=true; m:run(2); assert(not m.activeGroup)
+    m.mission=false; m:expectGroup("Interagir avec le feu")
+end
+tests["native group error fallback and recovery"]=function()
+    local m=scenario({gameUI=true}); m.failGroup=true; m:run(30,"F7"); m.py=1; m:run(8)
+    assert(not m.activeGroup and m:hasLog("GAMEUI: group: not_supported"))
+    m.failGroup=false; m:expectGroup("Interagir avec le feu")
+    m.pollFail=true; m:run(1); assert(not m.activeGroup); m.pollFail=false; m:expectGroup("Interagir avec le feu")
+end
+tests["native interaction removes camp"]=function()
+    local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(3); m:run(5); m:empty(); assert(not m.activeGroup)
 end
 tests["animation refusal prevents clock change"]=function()
     local m=scenario({animFail=true}); m:run(30,"F7"); m.py=1
     m:run(1,"F9"); selectRow(m,7); m:run(20); assert(m.advances==0 and m.animStarts==1)
 end
-tests["controller cancels sleep"]=function()
-    local m=scenario({pad=true}); m:run(30,"F7"); m.py=1; m:pad("DPAD_DOWN",true); m:pad("A")
-    m:pad("B"); m:run(20); assert(m.advances==0 and m.animStops==1)
+tests["native interaction cancels sleep"]=function()
+    local m=scenario({gameUI=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(1); m:expectGroup("1 heure"); m:choose(3); m:expectGroup("6 heures"); m:choose(1)
+    m:expectGroup("Annuler le repos"); m:choose(1); m:run(10)
+    assert(m.advances==0 and m.animStops==1)
+end
+tests["native interaction invites correct Lucia model"]=function()
+    local m=scenario({gameUI=true,invalidRecord=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(2); m:expectGroup("Inviter Lucia"); m:choose(1); m:run(10)
+    assert(m.guestModel=="0x6B13B6B43F959856" and m.guestSpawns==1 and m.visible[string.rep(string.char(4),16)])
+    m:expectGroup("Interagir avec le feu"); m:choose(1); m:expectGroup("Dormir"); m:choose(2); m:run(5)
+    assert(m.deletes==1 and m.fx)
+end
+tests["native interaction invites correct Jason model"]=function()
+    local m=scenario({gameUI=true,playerLucia=true}); m:run(30,"F7"); m.py=1; m:expectGroup("Interagir avec le feu")
+    m:choose(1); m:expectGroup("Dormir"); m:choose(2); m:expectGroup("Inviter Lucia"); m:choose(2); m:run(10)
+    assert(m.guestModel=="0xFBF1DAE41545B75D" and m.guestSpawns==1)
 end
 if realMenuBridge then
+    tests["VISE native interaction toggle and diagnostics"]=function()
+        local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
+        m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.6.1") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
+    end
+    tests["guest model unavailable and spawn refusal diagnostic"]=function()
+        for _,opt in ipairs({{missingGuestModel=true},{refuseGuest=true},{missingNative="VISE::_CREATE_PED_TRACKED"}}) do
+            opt.viseMenu=true; local m=scenario(opt); m:click("create"); m:run(30); m.py=1; m:click("invite_lucia"); m:run(5)
+            assert(m.guestSpawns==0 and m.fx)
+            assert(m:hasLog("INVITE_MODEL_UNAVAILABLE") or m:hasLog("INVITE_REFUSED") or m:hasLog("INVITE_API_MISSING"))
+        end
+    end
+    tests["actual partner and persistent actors never mutated"]=function()
+        for _,opt in ipairs({{partnerGuest=true},{persistentGuest=true}}) do
+            opt.viseMenu=true; local m=scenario(opt); m:click("create"); m:run(30); m.py=1; m:click("invite_lucia"); m:run(8)
+            assert(m:hasLog("INVITE_PROTECTED") and not m.animStarts and not next(m.visible))
+            m:click("remove"); m:run(5); assert(m.deletes==2)
+        end
+    end
     tests["temporary guest invite and dismiss"]=function()
         local m=scenario({viseMenu=true}); m:click("create"); m:run(30); m.py=1
         m:click("invite_jason"); m:run(10); assert(m.guestSpawns==0)

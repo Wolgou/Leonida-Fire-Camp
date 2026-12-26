@@ -1,4 +1,4 @@
--- Leonida Campfire 0.6.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.6.1 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     distance = 3.0, cleanupDistance = 70.0,
@@ -13,18 +13,19 @@ local CFG = {
 
 local camp = nil
 local rest = nil
-local padMenu={open=false,row=1}
 local nearCamp=false
 local guest=nil
 local SLEEP_HASH=0xCCB80502 -- lying_ground_facedown_sleep, VISE scenario catalogue
 local SIT_HASH=0x74A70E3A -- sit_ground
-local guestModels={lucia="player_lucia",jason="player_jason"}
-local function padPressed(k)
-    return vise.input.pad_just_pressed and vise.input.pad_just_pressed(k)
-end
-local function padHeld(k)
-    return vise.input.pad_is_down and vise.input.pad_is_down(k)
-end
+-- Actual 64-bit model keys, not protagonist PERSCHAR identities.
+-- Kerosene research: player_story000_00 (Lucia) / _01 (Jason).
+local guestModels={
+    lucia={name="player_story000_00",key="0x6B13B6B43F959856",character=0xD058819F}, -- vise-validate: model-hash
+    jason={name="player_story000_01",key="0xFBF1DAE41545B75D",character=0x072B3FF4}, -- vise-validate: model-hash
+}
+-- Raw VISE GameUI bridge; the title itself polls INPUT_CONTEXT_A/X/Y/B.
+local context={id=nil,generation=nil,stage="prompt",wait=0,age=0,closing=false,lastError=nil}
+local closeContext
 local sleepHours = {1,3,6,8}
 local sleepIndex = 3
 local pendingMenuAction = nil
@@ -69,13 +70,13 @@ local function readBindings(saved)
     local a=pick(saved.createKey,"F7")
     local b=pick(saved.removeKey,"F8")
     local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false}
+    return {createKey=a,removeKey=b,menuKey=c,hotkeys=saved.hotkeys~=false,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
 local menu={open=false,row=1,capture=nil,message=""}
 local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys})
+    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,gameUI=B.gameUI})
     menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
 end
 local function setOpen(open)
@@ -149,12 +150,8 @@ local function menuHint()
     return "Fleches : naviguer | Entree : choisir | Echap : fermer"
 end
 -- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
-local function padRows()
-    return {"Dormir "..sleepHours[sleepIndex].." h  < >","Inviter Lucia (invite temporaire)",
-        "Inviter Jason (invite temporaire)","Renvoyer l'invite","Retirer le feu","Fermer"}
-end
 local function hud()
-    if not menu.open and not rest and not nearCamp then return end
+    if not menu.open and not rest then return end
     local w,h=vise.ui.viewport_size()
     if not w or not h or w<1 or h<1 then return end
     if rest then
@@ -162,28 +159,7 @@ local function hud()
         if rest.phase=="in" then alpha=1-math.min(1,rest.elapsed/0.5) end
         if alpha>0 then vise.ui.draw_rect(0,0,w,h,0,0,0,alpha) end
         if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,"Repos au camp...",1,1,1,1)
-        elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,"Repos : B / Cercle pour annuler",1,1,1,1) end
-        return
-    end
-    if not menu.open then
-        if not padMenu.open then
-            if vise.input.pad_connected and vise.input.pad_connected() then
-                vise.ui.draw_rect(w*0.29,h*0.86,w*0.42,36,0.055,0.075,0.09,0.9)
-                vise.ui.draw_text(w*0.30,h*0.87,"Feu de camp : LB / L1 + Bas",1,0.78,0.48,1)
-            end
-            return
-        end
-        local rows=padRows()
-        local x,y,wid,hei=w*0.27,h*0.25,w*0.46,math.min(355,h*0.55)
-        vise.ui.draw_rect(x,y,wid,hei,0.055,0.075,0.09,0.97)
-        vise.ui.draw_text(x+14,y+12,"LEONIDA CAMPFIRE",1,0.68,0.35,1)
-        local rh=(hei-72)/#rows
-        for i,label in ipairs(rows) do
-            local ry=y+38+(i-1)*rh
-            if i==padMenu.row then vise.ui.draw_rect(x+6,ry,wid-12,rh-2,0.26,0.16,0.10,1) end
-            vise.ui.draw_text(x+14,ry+5,label,1,1,1,1)
-        end
-        vise.ui.draw_text(x+14,y+hei-26,"A / Croix : choisir | B / Cercle : fermer",0.85,0.88,0.9,1)
+        elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,"Repos : annuler via interaction / Echap",1,1,1,1) end
         return
     end
     local width=math.min(560,w*0.92)
@@ -234,6 +210,11 @@ local function initNativeMenu()
         if not on then setOpen(false) end
     end)
     action("standalone","Configurer les touches / menu independant","Fermer VISE ensuite pour voir le menu HUD.","standalone")
+    page:add_toggle("gameui","Interaction native pres du feu","Controle par le jeu, sans raccourci manette.",B.gameUI,function(on)
+        B.gameUI=on
+        commitBindings()
+    end)
+    action("diagnostic","Diagnostic : GameUI et invitations","Ecrit les capacites et les modeles dans vise.log.","diagnostic")
     action("reset","Reinitialiser les touches","Remettre F9/F7/F8 et activer les raccourcis.","reset")
     return bridge:sync(true)
 end
@@ -241,6 +222,7 @@ local function nativeMenuTick(dt)
     if not bridge or not page then return end
     bridge:poll()
     page:set_toggle("hotkeys",B.hotkeys)
+    page:set_toggle("gameui",B.gameUI)
     page:set_label("standalone","Menu independant / touches ["..B.menuKey.."]")
     syncElapsed=syncElapsed+math.min(math.max(dt,0),1)
     if bridge:is_dirty() and syncElapsed>=0.25 then
@@ -303,7 +285,8 @@ end
 local stopRest
 local function requestCleanup(reason)
     if stopRest then stopRest() else rest=nil end
-    nearCamp=false; padMenu.open=false
+    nearCamp=false
+    if closeContext then closeContext("nettoyage") end
     if guest then guest.dismiss=true end
     if not camp then return end
     if camp.phase ~= "cleanup" then
@@ -323,6 +306,13 @@ local function poll(c)
     c.req = nil
     return true, status == 2 and valid(h)
 end
+local function protectedActor(h)
+    if h==player() or vise.native.call("PED::IS_PED_A_PLAYER","h->b",h) then return true end
+    local partner=vise.native.call("PLAYER::_GET_PARTNER_PED","->h")
+    if valid(partner) and h==partner then return true end
+    local record=vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",h)
+    return valid(record) and vise.native.call("PERSCHAR::_IS_PERSISTENT_CHARACTER_VALID","h->b",record)
+end
 local function guestTick(dt)
     local g=guest
     if not g then return true end
@@ -330,31 +320,42 @@ local function guestTick(dt)
     if g.req then
         local status,h=vise.native.call("VISE::_CREATE_RESULT","u32->i32,h",g.req)
         if status==1 then
-            if g.elapsed>CFG.spawnTimeout then g.dismiss=true end
+            if g.elapsed>CFG.spawnTimeout and not g.dismiss then g.dismiss=true; log("INVITE_TIMEOUT: requete "..g.req.." ; attente du handle pour nettoyage.") end
             return false
         end
         vise.native.call("VISE::_CREATE_RELEASE","u32->",g.req)
         g.req=nil
-        if status~=2 or not valid(h) then guest=nil; log("Invitation refusee."); return true end
+        if status~=2 or not valid(h) then guest=nil; log("INVITE_RESULT: etat="..tostring(status).." handle valide="..tostring(valid(h))); return true end
         g.handle=h; g.elapsed=0
         -- Never mutate or delete a playable/persistent story actor even if the host returns one.
-        if not exists(h) or h==player() or vise.native.call("PED::IS_PED_A_PLAYER","h->b",h)
-            or valid(vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",h)) then
-            guest=nil; log("Invitation abandonnee : acteur non garanti temporaire."); return true
+        if not exists(h) or protectedActor(h) then
+            guest=nil; log("INVITE_PROTECTED: acteur non garanti temporaire ; aucune modification."); return true
+        end
+        local returnedModel=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",h)
+        if type(returnedModel)~="string" or returnedModel:upper()~=g.model:upper() then
+            guest=nil; log("INVITE_MODEL_MISMATCH: attendu="..g.model.." obtenu="..tostring(returnedModel).."; acteur laisse intact.")
+            return true
         end
         if not g.dismiss and not unsuitable(h) then
+            -- Async spawned peds can remain invisible unless explicitly shown.
+            vise.native.call("ENTITY::SET_ENTITY_VISIBLE","h,b->",h,true)
+            vise.native.call("ENTITY::SET_ENTITY_ALPHA","h,i32,b->",h,255,false)
             vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SIT_HASH,120000,true,0,-1.0,false)
             g.sitting=true
-            log("Invite temporaire installe : "..g.name)
+            log("INVITE_READY: "..g.name.." modele="..g.model.." ; scenario assis demande.")
         else g.dismiss=true end
     end
     if g.handle then
         if not exists(g.handle) then guest=nil; return true end
-        if g.handle==player() or vise.native.call("PED::IS_PED_A_PLAYER","h->b",g.handle)
-            or valid(vise.native.call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",g.handle)) then
+        if protectedActor(g.handle) then
             guest=nil; log("Invite devenu personnage protege : aucune suppression."); return true
         end
         if g.dismiss or unsuitable(g.handle) or g.elapsed>120 then
+            local actual=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",g.handle)
+            if type(actual)~="string" or actual:upper()~=g.model:upper() then
+                guest=nil; log("INVITE_MODEL_MISMATCH: suppression annulee.")
+                return true
+            end
             deleteOwned(g.handle)
             if not exists(g.handle) then guest=nil; return true end
             return false
@@ -406,6 +407,10 @@ end
 local function canInteract()
     if not camp or camp.phase~="active" then return false end
     if not vise.native.resolve("CAMERA::IS_SCREEN_FADED_IN") or not vise.native.resolve("ANIMSCENE::_IS_CUTSCENE_PLAYING") then return false end
+    if vise.gameui and type(vise.gameui.mission_flag)=="function" then
+        local ok,mission=pcall(vise.gameui.mission_flag)
+        if ok and mission==true then return false end
+    end
     local h=player()
     if not h or h~=camp.owner or unsuitable(h) then return false end
     local x,y,z=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
@@ -443,11 +448,11 @@ local function beginRest(hours)
     -- Finite scenario means the game can recover even if the host unloads.
     rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0}
     vise.native.call("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",h,SLEEP_HASH,6500,true,0,-1.0,false)
-    setOpen(false); padMenu.open=false
+    setOpen(false)
 end
 local function restTick(dt)
     if not rest then return end
-    if rest.phase~="in" and (pressed("ESCAPE") or padPressed("B")) then
+    if rest.phase~="in" and pressed("ESCAPE") then
         stopRest(); log("Repos annule."); return
     end
     local delta=math.min(math.max(dt,0),0.25)
@@ -470,47 +475,185 @@ local function restTick(dt)
         log("Repos termine : "..hours.." h.")
     end
 end
+local function currentLead()
+    if not vise.native.resolve("PLAYER::_GET_PLAYER_CHARACTER_HASH") or not vise.native.resolve("PLAYER::GET_PLAYER_INDEX") then return nil end
+    local idx=vise.native.call("PLAYER::GET_PLAYER_INDEX","->i32")
+    if type(idx)~="number" or idx<0 then return nil end
+    local hash=vise.native.call("PLAYER::_GET_PLAYER_CHARACTER_HASH","i32->u32",idx)
+    for name,model in pairs(guestModels) do if hash==model.character then return name end end
+    return nil
+end
+local inviteNatives={"VISE::_CREATE_PED_TRACKED","VISE::_CREATE_RESULT","VISE::_CREATE_RELEASE",
+    "STREAMING::IS_MODEL_IN_CDIMAGE","STREAMING::IS_MODEL_A_PED","PED::IS_PED_A_PLAYER",
+    "PLAYER::_GET_PARTNER_PED","PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","PERSCHAR::_IS_PERSISTENT_CHARACTER_VALID",
+    "TASK::TASK_START_SCENARIO_IN_PLACE_HASH","ENTITY::GET_ENTITY_MODEL","ENTITY::SET_ENTITY_VISIBLE","ENTITY::SET_ENTITY_ALPHA"}
 local function invite(name)
-    if guest or rest or not guestModels[name] or not canInteract() then log("Invitation indisponible : un seul invite, camp proche et actif."); return end
-    for _,native in ipairs({"VISE::_CREATE_PED_TRACKED","STREAMING::IS_MODEL_A_PED","PED::IS_PED_A_PLAYER",
-        "PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","TASK::TASK_START_SCENARIO_IN_PLACE_HASH","ENTITY::GET_ENTITY_MODEL"}) do
-        if not vise.native.resolve(native) then log("Invitation : natives indisponibles."); return end
+    if guest then log("INVITE_BUSY: renvoyer l'invite actuel."); return end
+    if rest or not guestModels[name] or not canInteract() then log("INVITE_CONTEXT: camp actif, a moins de 3 m, a pied, hors cinematique/mission."); return end
+    for _,native in ipairs(inviteNatives) do
+        if not vise.native.resolve(native) then log("INVITE_API_MISSING: "..native); return end
     end
-    local model=vise.mm3_64(guestModels[name])
+    local model=guestModels[name].key
     local h=player()
     local own=vise.native.call("ENTITY::GET_ENTITY_MODEL","h->u64",h)
-    if type(own)~="string" or type(model)~="string" or own:lower()==model:lower() then log("Invitation : choisir l'autre personnage."); return end
-    if not vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model)
-        or not vise.native.call("STREAMING::IS_MODEL_A_PED","u64->b",model) then
-        log("Modele de l'invite non disponible : aucun changement de personnage."); return
+    local lead=currentLead()
+    log("INVITE_CHECK: nom="..name.." model="..model.." lead="..tostring(lead).." joueur="..tostring(own))
+    if lead==name or (type(own)=="string" and own:upper()==model:upper()) then
+        log("INVITE_SELF: choisir l'autre personnage."); return
     end
-    -- Opposite side of the fire from player, no forced story-character spawn.
+    if not lead and type(own)~="string" then log("INVITE_ID_UNKNOWN: identite du joueur non verifiable."); return end
+    local present=vise.native.call("STREAMING::IS_MODEL_IN_CDIMAGE","u64->b",model)
+    local isPed=vise.native.call("STREAMING::IS_MODEL_A_PED","u64->b",model)
+    log("INVITE_MODEL: cdimage="..tostring(present).." ped="..tostring(isPed))
+    if not present or not isPed then log("INVITE_MODEL_UNAVAILABLE: "..model); return end
     local px,py,pz=vise.native.call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
     local dx,dy=camp.x-px,camp.y-py
     local length=math.sqrt(dx*dx+dy*dy)
-    if length<0.7 then log("Reculez du feu avant d'inviter."); return end
+    if length<0.7 then log("INVITE_POSITION: reculez du feu."); return end
     local x,y=camp.x+dx/length*2.0,camp.y+dy/length*2.0
     local z=ground(x,y,camp.z)
-    if not z then log("Sol invite non disponible."); return end
+    if not z then log("INVITE_GROUND: sol non disponible."); return end
     local req=vise.native.call("VISE::_CREATE_PED_TRACKED","u64,v3,f32->u32",model,x,y,z+0.1,0.0)
-    if not req or req==0 then log("Invitation refusee par VISE."); return end
-    guest={req=req,name=name,elapsed=0}
+    log("INVITE_REQUEST: "..tostring(req))
+    if not req or req==0 then log("INVITE_REFUSED: demande VISE refusee, verifier version/chargeur et vise.log."); return end
+    guest={req=req,name=name,model=model,elapsed=0}
 end
-local function padInput()
-    if not nearCamp or not vise.input.pad_connected or not vise.input.pad_connected() then padMenu.open=false; return nil end
-    if not menuSupported or (vise.ui.available and not vise.ui.available()) then padMenu.open=false; return nil end
-    if not padMenu.open then
-        if padHeld("LB") and padPressed("DPAD_DOWN") then padMenu.open=true; padMenu.row=1; setOpen(false) end
+
+-- GameUI groups are native title prompts. A positive slot (1-based)
+-- consumes the group. 0 means no selection; false/nil with a reason is an error.
+-- No keyboard/mouse/manette backend is needed for contextual interaction.
+local function uiAvailable()
+    local ui=vise.gameui
+    if not ui or type(ui.group)~="function" or type(ui.group_poll)~="function" or type(ui.group_close)~="function" then return nil,"API group absente" end
+    if type(ui.available)=="function" then
+        local ok,available=pcall(ui.available)
+        if not ok or not available then return nil,"bridge indisponible" end
+    end
+    return ui
+end
+local function currentGeneration(ui)
+    if not ui or type(ui.generation)~="function" then return nil end
+    local ok,g=pcall(ui.generation)
+    return ok and g or nil
+end
+local function uiError(reason)
+    reason=tostring(reason or "sans detail")
+    if context.lastError~=reason then log("GAMEUI: "..reason.." ; menu VISE Extensions reste disponible."); context.lastError=reason end
+    context.wait=1
+end
+closeContext=function(reason)
+    context.stage="prompt"
+    if not context.id then return end
+    local raw=vise.gameui
+    local gen=currentGeneration(raw)
+    if gen~=nil and context.generation~=nil and gen~=context.generation then
+        context.id=nil; context.closing=false; return
+    end
+    local ui=uiAvailable()
+    if not ui then context.closing=true; return end
+    local ok,closed,why=pcall(ui.group_close,context.id)
+    if ok and (closed==true or why=="not_found") then
+        context.id=nil; context.closing=false
+    else
+        context.closing=true
+        uiError("fermeture differee ("..tostring(why or closed)..")")
+    end
+end
+local function groupSpec(stage)
+    if stage=="root" then
+        return {"Dormir",guest and "Renvoyer l'invite" or "Inviter", "Retirer le feu","Fermer"},
+            {"show:sleep",guest and "dismiss" or "show:invite","remove","close"}
+    elseif stage=="sleep" then
+        return {"1 heure","3 heures","6 ou 8 heures","Retour"},{"sleep:1","sleep:3","show:sleep_long","show:root"}
+    elseif stage=="sleep_long" then
+        return {"6 heures","8 heures","Durees courtes","Retour"},{"sleep:6","sleep:8","show:sleep","show:root"}
+    elseif stage=="invite" then
+        return {"Inviter Lucia","Inviter Jason","Fermer","Retour"},{"invite:lucia","invite:jason","close","show:root"}
+    elseif stage=="cancel" then
+        return {"Annuler le repos"},{"cancel_rest"}
+    end
+    return {"Interagir avec le feu"},{"show:root"}
+end
+local function contextTick(dt,allowed)
+    local ui,why=uiAvailable()
+    local gen=currentGeneration(vise.gameui)
+    if context.id and gen~=nil and context.generation~=nil and gen~=context.generation then
+        context.id=nil; context.closing=false; context.stage="prompt"
+        log("GAMEUI: nouveau bridge, anciens identifiants abandonnes.")
+    end
+    context.wait=math.max(0,context.wait-math.min(math.max(dt,0),1))
+    if context.closing then
+        if context.wait==0 then closeContext("retry") end
         return nil
     end
-    if padPressed("B") then padMenu.open=false; return nil end
-    if padPressed("DPAD_UP") then padMenu.row=(padMenu.row+4)%6+1
-    elseif padPressed("DPAD_DOWN") then padMenu.row=padMenu.row%6+1
-    elseif padMenu.row==1 and padPressed("DPAD_LEFT") then sleepIndex=(sleepIndex+2)%4+1
-    elseif padMenu.row==1 and padPressed("DPAD_RIGHT") then sleepIndex=sleepIndex%4+1
-    elseif padPressed("A") then
-        padMenu.open=false
-        return ({"sleep:"..sleepHours[sleepIndex],"invite:lucia","invite:jason","dismiss","remove","close"})[padMenu.row]
+    if not allowed or not B.gameUI or menu.open then closeContext("hors contexte"); return nil end
+    local desired=rest and (rest.phase~="in" and "cancel" or nil) or context.stage
+    if rest and rest.phase=="in" then closeContext("reveil"); return nil end
+    if not ui then
+        if context.id then closeContext("bridge indisponible") end
+        if context.wait==0 then uiError(why) end
+        return nil
+    end
+    if rest and desired=="cancel" and context.stage~="cancel" then
+        closeContext("repos")
+        context.stage="cancel"
+        context.wait=math.max(context.wait,0.4)
+    elseif not rest and context.stage=="cancel" then
+        closeContext("repos termine")
+        context.wait=math.max(context.wait,0.4)
+    end
+    if context.closing then return nil end
+    if context.wait>0 then return nil end
+    if context.id then
+        local ok,slot,err=pcall(ui.group_poll,context.id)
+        if ok and type(slot)=="number" and slot==0 then
+            context.age=context.age+math.min(math.max(dt,0),1)
+            if context.age>25 then closeContext("expiration"); context.wait=0.25 end
+            return nil
+        end
+        if ok and type(slot)=="number" and slot>=1 and slot<=#context.actions and slot==math.floor(slot) then
+            local action=context.actions[slot]
+            context.id=nil; context.closing=false; context.stage="prompt"
+            context.wait=0.35
+            if action:sub(1,5)=="show:" then context.stage=action:sub(6); return nil end
+            if action=="close" then context.wait=1.5; return nil end
+            return action
+        end
+        if ok and err=="not_found" then
+            context.id=nil; context.stage="prompt"; context.wait=0.5
+        else
+            closeContext("erreur poll")
+            uiError("poll: "..tostring(err or slot))
+        end
+        return nil
+    end
+    local labels,actions=groupSpec(context.stage)
+    local ok,id,err=pcall(ui.group,"",labels)
+    if not ok or type(id)~="number" or id<=0 or id~=math.floor(id) then
+        uiError("group: "..tostring(err or id)); return nil
+    end
+    if context.lastError then log("GAMEUI: interaction retablie.") end
+    context.lastError=nil
+    context.id=id; context.generation=gen; context.actions=actions; context.age=0
+    if not context.logged then log("GAMEUI: interactions natives actives (groupe "..id..")."); context.logged=true end
+    return nil
+end
+local function diagnostics()
+    local ui,why=uiAvailable()
+    local status="indisponible"
+    if vise.gameui and type(vise.gameui.status)=="function" then
+        local ok,v=pcall(vise.gameui.status); if ok then status=tostring(v) end
+    end
+    log("DIAG: v0.6.1 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    if not vise.native.available() then log("DIAG: natives indisponibles."); return end
+    for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
+    log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
+    if vise.gameui and type(vise.gameui.mission_flag)=="function" then
+        local ok,flag=pcall(vise.gameui.mission_flag); log("DIAG: mission_flag="..tostring(ok and flag))
+    end
+    for name,m in pairs(guestModels) do
+        local ok,ped=pcall(vise.native.call,"STREAMING::IS_MODEL_A_PED","u64->b",m.key)
+        log("DIAG: "..name.." "..m.name.." "..m.key.." ped="..tostring(ok and ped))
     end
 end
 local function step(dt)
@@ -522,12 +665,9 @@ local function step(dt)
     end
     local action=pendingMenuAction
     pendingMenuAction=nil
-    if not vise.native.available() then nearCamp=false; padMenu.open=false; stopRest(); return end
+    if not vise.native.available() then nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
     nearCamp=canInteract()
     if not action and not rest then
-        action=padInput()
-    end
-    if not action and not rest and not padMenu.open then
         if menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
         else
             if menu.open then setOpen(false) end
@@ -536,7 +676,10 @@ local function step(dt)
             end
         end
     end
-    if action=="standalone" then
+    if action then closeContext("menu externe") else action=contextTick(dt,nearCamp) end
+    if action=="diagnostic" then diagnostics()
+    elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
+    elseif action=="standalone" then
         if menuSupported then setOpen(true) else log("HUD indisponible.") end
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
     if action=="remove" then requestCleanup("retrait")
@@ -630,6 +773,8 @@ vise.on_tick(function(dt)
     end
 end)
 vise.on_unload(function(reason)
+    if reason~="shutdown" then pcall(closeContext,"unload") end
+    if context.id then log("GAMEUI: fermeture non confirmee au dechargement.") end
     if not camp then return end
     if reason == "shutdown" or not vise.native.available() then
         log("Arret hote : nettoyage natif non garanti. Utiliser "..B.removeKey.." avant de quitter.")
@@ -649,5 +794,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.6.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
-if not menuSupported then log("HUD indisponible : raccourcis directs uniquement.") end
+log("v0.6.1 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
