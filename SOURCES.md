@@ -104,3 +104,9 @@ Ces signatures ne constituent pas une preuve de rendu ou de fonctionnement sur t
 
 - [VISE UI Kit](https://github.com/letilav0/VISE/blob/main/docs/ui/kit.md) et [ui_kit_extras](https://github.com/letilav0/VISE/blob/main/scripts/lib/ui_kit_extras.luau) pour la roue de sélection. [API GameUI radio](https://github.com/letilav0/VISE/blob/main/docs/ui/radio.md) pour les limites de l’intégration des stations.
 - [Cookbook VISE](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md) pour SET_ENTITY_COORDS_NO_OFFSET. [Scénarios](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour itemuse_sit_chair_leanback. [Catalogue ViceHook](https://github.com/0x000NULL/vicehook/blob/main/menu/spawnlist.h) pour prop_am_radio_01a.
+
+## v0.14.0
+
+- [Catalogue VISE](https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp) pour lying_ground_sleep_pillow (0xCFA764BC).
+- [Signature et paramètres](https://github.com/letilav0/VISE/blob/main/docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md) de TASK_START_SCENARIO_AT_POSITION, notamment angle en radians et indicateur tp.
+- [Audit du sommeil](https://github.com/letilav0/VISE/blob/main/docs/re-deep/issue-244-sleep-recovery-audit.md) pour les limites de la récupération de fatigue. Aucun appel de script interne conjectural.

@@ -1,7 +1,7 @@
-# Leonida Campfire v0.13.0 — prototype expérimental
+# Leonida Campfire v0.14.0 — prototype expérimental
 
 Date : 26 décembre 2026. Cible : GTA VI **build 1.0.2.1, mode histoire hors ligne uniquement**.
-L’archive comprend l’édition VISE v0.13.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
+L’archive comprend l’édition VISE v0.14.0, l’ASI x64 et son code source v0.4.0, et l’édition ViceHook Lua v0.3.0. Aucun fichier de jeu ni chargeur fourni.
 
 ## Fonctionnement
 * F9 : ouvre ou ferme le menu indépendant (touche modifiable).
@@ -40,17 +40,17 @@ Fermer le jeu, remplacer uniquement `scripts/leonida_campfire.luau` et conserver
 
 ### S’asseoir face au feu
 
-Activer la chaise dans VISE. Le siège se trouve 1,45 m devant le joueur et 1,55 m avant le centre du feu. Le dossier a été inversé par rapport à la v0.12.0. Approcher à 1,50 m, choisir **S'asseoir face au feu**. La première pose vise une hauteur de 40 cm. Si elle ne démarre pas après 3 s, le script demande une pose inclinée puis, après 3 s supplémentaires, une pose au sol devant la chaise. Une tâche déjà active empêche ces tentatives. **Se relever** ou Échap termine la pause.
+Activer la chaise dans VISE. Le siège se trouve 1,45 m devant le joueur et 1,55 m avant le centre du feu. Le dossier a été inversé par rapport à la v0.12.0. Approcher à 1,50 m, choisir **S'asseoir face au feu**. La pose vise 44 cm de hauteur et 25 cm vers le feu depuis le centre du siège, soit 22 cm plus en avant et 4 cm plus haut qu’en v0.13.0. Si elle ne démarre pas après 3 s, le script demande une pose inclinée puis, après 3 s supplémentaires, une pose au sol devant la chaise. Une tâche déjà active empêche ces tentatives. **Se relever** ou Échap termine la pause.
 
-**Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 6 cm à la prochaine pose. Le mod demande au jeu de désactiver les collisions du siège et du tapis pour éviter que le personnage soit repoussé. Ils peuvent donc être traversés. Les décalages sont des estimations. Consulter les lignes POSE et BED dans vise.log pour connaître les valeurs demandées au moteur.
+**Retourner la chaise** inverse le dossier au prochain déploiement sans tourner le personnage. **Assise haute** ajoute 6 cm à la prochaine pose. Le mod active les collisions de la chaise et laisse le tapis traversable. Si le bassin traverse encore le dossier, ajuster chairForward par pas de 0,03 dans le script, puis recharger. Si le personnage flotte, désactiver Assise haute. Les décalages sont des estimations. Consulter les lignes POSE et BED dans vise.log pour connaître les valeurs demandées au moteur.
 
 ### Dormir
 
-Le sac à 35 $ est déployé à gauche du feu. Approcher à 1,35 m du centre et choisir **Utiliser le couchage → Dormir**, puis la durée. Après 5 s de pose confirmée, le mod déclenche un fondu et avance l’horloge. Si aucune pose ne démarre en 5 s et qu’aucune autre action n’est en cours, le mod passe au repos minuté. Une animation commencée puis interrompue annule le sommeil.
+Le sac à 35 $ est déployé à 3,20 m à gauche et 65 cm au-delà du feu, à environ 3,88 m du siège. Le tapis pivote de 90° et la couverture est placée à une extrémité. Approcher à 1,35 m du centre et choisir **Utiliser le couchage → Dormir**, puis la durée. Après 5 s de pose confirmée, le mod déclenche un fondu et avance l’horloge. Le mod demande d’abord une approche sans téléportation et la pose de sommeil avec oreiller. Si elle ne démarre pas en 5 s et que le personnage est libre, il essaie une pose sur le ventre. Si les deux échouent sur le tapis, l’heure reste inchangée. Une animation commencée puis interrompue annule le sommeil.
 
 **Sans animation** lance directement ce repos minuté. Le délai de 2 s puis le fondu de 0,5 s permettent d’annuler avant le saut d’heure. Sortir de la zone ou entrer en cinématique annule aussi le repos. Si les deux modèles de tapis sont refusés, utiliser **Dormir** depuis le feu avec le sac en inventaire. Les lignes POSE, BED et SLEEP de vise.log permettent de distinguer les échecs.
 
-- **Se reposer** demande une pose allongée sur le dos.
+- **Se reposer** demande une pose allongée sur le dos. Une fois allongé, sélectionner **Dormir** puis la durée pour garder la pose sans se relever.
 - **Consulter le telephone** lance le scénario de téléphone en position allongée. Le défilement dépend de l’animation. Aucun fil interactif ne s’ouvre.
 - **Dormir** conserve les durées 1, 3, 6 et 8 h et le délai avant changement d’heure.
 - **Se relever** ou Échap termine la pause. La pause et le téléphone durent au maximum 90 s sans saut d’heure. Le temps normal du jeu continue.
@@ -117,7 +117,7 @@ Prévoir un terrain dégagé autour du feu. Chaque objet est sondé au centre, s
 
 L'interaction utilise `vise.gameui.group`, `group_poll` et `group_close`. Le moteur gère les contrôles contextuels et leurs glyphes sans lecture manette propre au mod. Aucun overlay VISE nécessaire pour ces prompts, contrairement au HUD indépendant F9 et au fondu du repos. Les prompts ne sont pas attachés à l'objet du feu : leur disponibilité est contrôlée par la distance. Ils sont fermés quand le contexte est perdu, le camp retiré ou le script normalement déchargé. La fermeture est réessayée en cas d'erreur transitoire.
 
-- **Sommeil animé** via le scénario `lying_ground_facedown_sleep`. Voir la section Dormir pour le fonctionnement du repos minuté. Pas de sauvegarde automatique.
+- **Sommeil animé** via `lying_ground_sleep_pillow` sur le tapis ou `lying_ground_facedown_sleep` en secours. Voir la section Dormir pour le fonctionnement du repos minuté. Pas de sauvegarde automatique.
 - **Inviter Lucia/Jason :** les vrais modèles de protagonistes répertoriés sont `player_story000_00` (Lucia, `0x6B13B6B43F959856`) et `player_story000_01` (Jason, `0xFBF1DAE41545B75D`). Les noms précédents `player_lucia` et `player_jason` identifient les personnages persistants et ne conviennent pas comme clés de modèle. Contrôle du modèle et de l'identité du joueur avant création, protection des acteurs de l'histoire, validation du handle et du modèle retourné, demande de visibilité et scénario `sit_ground` (120 s maximum). Un seul invité temporaire : ne déplace ni ne modifie le véritable compagnon de l'histoire. Les appels et modèles sont documentés, mais leur disponibilité et rendu dans le moteur doivent être testés.
 - **Diagnostic :** dans VISE > Extensions & Custom Menus > Leonida Campfire, sélectionner **Diagnostic : GameUI et invitations**. Chercher dans `vise.log` les lignes Campfire contenant `GAMEUI`, `DIAG` ou `INVITE_`. Le menu affiche aussi **Interaction native pres du feu**, activée par défaut, pour désactiver/réactiver l'interaction. En cas d'absence de GameUI, le menu Extensions et les raccourcis clavier restent disponibles.
 - Les prérequis de création suivie VISE restent nécessaires, notamment `VISE::_CREATE_PED_TRACKED` pour les invités. Les tags VISE 0.9.1 et 0.9.10 documentent GameUI mais pas les extensions de création suivie utilisées. Ne pas interpréter la présence du prompt ou d'un menu comme confirmation de spawn.
@@ -137,14 +137,14 @@ Le sommeil avance l'horloge de 1, 3, 6 ou 8 h après confirmation de l'animation
 ## Édition native ASI v0.4.0 et sommeil
 **Pour Kerosene et ViceHook :** utiliser le [guide ASI](native/README.md). Copier uniquement le plugin `native/bin/LeonidaCampfire.asi` dans le dossier des plugins de ViceHook où se trouve Kerosene.asi. Aucun Lua requis.
 
-Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.13.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
+Le menu indépendant F9 comprend **Dormir** : choisir 1, 3, 6 ou 8 heures avec les flèches gauche/droite, Entrée pour confirmer. À 3 m ou moins du camp actif, à pied, au sec, hors cinématique : fondu noir puis avance de l'horloge du jeu, sans animation du personnage ni sauvegarde automatique. Échap annule avant l'avance de l'heure. L’édition VISE v0.14.0 ajoute le scénario animé décrit ci-dessus ; la variante ViceHook Lua reste en v0.3.0.
 
 ## Choisir UNE seule édition
 
 | Installation | Fichiers à utiliser | Prérequis |
 |---|---|---|
 | ASI (ViceHook / Kerosene) | native/bin/LeonidaCampfire.asi | ViceHook compatible avec les exports SDK ; voir guide ASI. Sommeil inclus. |
-| VISE (v0.13.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
+| VISE (v0.14.0, manette, sommeil animé et invités) | scripts/leonida_campfire.luau | Runtime compatible avec les extensions VISE::_CREATE_OBJECT_TRACKED, _CREATE_RESULT et _CREATE_RELEASE, présentes sur le dépôt main consulté. |
 | ViceHook | vicehook/scripts/leonida_campfire/ (dossier entier) | ViceHook >= 0.31.0 avec son runtime Lua 5.4. Ce n'est pas ViceLuau. |
 
 VISE et ViceHook restent deux chargeurs alternatifs : ne pas installer les deux éditions.

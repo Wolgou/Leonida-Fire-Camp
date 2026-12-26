@@ -190,3 +190,9 @@ Compilation Luau réussie, validation stricte VISE sur 167 noms sans erreur ni a
 ## v0.13.0
 
 70/70 tests Lua inclus dans 90/90 tests Luau avec menu_bridge. Validation stricte VISE sur 173 noms et compilation réussies. Les tests simulent ui_kit, les poses, la radio et le déplacement des objets. Ils vérifient le calcul des angles, les deux hauteurs de couchage, le second essai de pose, la sélection dans la roue et sa fermeture à distance. Le modèle radio, les collisions, le rendu des animations et le son n’ont pas été vérifiés dans GTA VI.
+
+## v0.14.0
+
+Compilation Luau réussie. Validation stricte VISE de 174 noms de natives sans erreur ni avertissement. 73/73 tests simulés puis 93/93 avec le pont de menu VISE, dont les tests communs. Vérifications de l’assise sur deux orientations, de la demande de collision, du retrait du préfixe radio, du tapis hors rayon du feu, du maintien de la pose pendant le choix de durée, du scénario de secours et de l’annulation sans saut horaire.
+
+Aucun essai dans GTA VI. Vérifier de profil le bassin et le dossier, la marche vers le tapis, le centrage des épaules et des pieds, les commandes manette et le fondu sur terrain plat puis en pente. Les mocks ne simulent ni le squelette, ni les collisions physiques, ni le rendu des objets.

@@ -2,7 +2,11 @@
 
 Experimental single-player campfire mod for GTA VI (build 1.0.2.1).
 
-**[Download v0.13.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.13.0.zip)**
+**[Download v0.14.0 ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_Campfire_v0.14.0.zip)**
+
+## v0.14.0 — separate sleeping area and chair alignment
+
+Replace the VISE script and redeploy. The chair retains collision and the seated pose moves 22 cm forward. Bedding is now about 3.88 m from the seat. Choose **Se reposer → Dormir** to remain lying down while selecting hours through GameUI. Direct sleep on the mat tries two scenarios. Failed animations on the mat no longer skip time automatically. The original safehouse menu is unavailable through the verified interface. Tested offline only.
 
 ## v0.13.0 — seating, raised bedding and VISE station wheel
 
