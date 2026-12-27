@@ -1,8 +1,8 @@
-# Leonida Campfire v0.20.1 • VISE
+# Leonida Campfire v0.21.0 • VISE
 
-**[Télécharger le ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_VISE_v0.20.1.zip)** · [Installation et commandes](hybrid/INSTALLATION_FR.md) · [Tests](RAPPORT_TESTS.md)
+**[Télécharger le ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_VISE_v0.21.0.zip)** · [Installation et commandes](hybrid/INSTALLATION_FR.md) · [Tests](RAPPORT_TESTS.md)
 
-Le camp se monte avec **F7 ou L3 + ←**. Le couchage est fourni. Le magasin et les dépenses ont été supprimés. Choisis tes accessoires dans **F9 → Équipement et options**, puis réinstalle le camp.
+Ouvrir **VISE → Extensions & Custom Menus → Leonida Campfire** avec vise-menu, vise-luau et le module menu_bridge de VISE. Le menu indépendant et les raccourcis clavier du camp sont supprimés. Maintenir L3 puis appuyer sur ← pour installer le camp, ↓ pour le ranger ou → pour ouvrir le menu général VISE sur les versions compatibles. Sélectionner ensuite la page du camp.
 
 Le mod reprend la langue du jeu pour les menus et les interactions. La ligne de langue permet aussi de choisir manuellement parmi 12 langues. Les journaux techniques restent en français. Le correctif de sommeil conserve la pose active jusqu’au fondu.
 

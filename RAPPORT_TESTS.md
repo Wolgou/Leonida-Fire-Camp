@@ -232,3 +232,9 @@ SHA-256 du ZIP : e9449962c6014324dce37a63bf014d729de94a1dc579d62b42ebdca0eed23f7
 Suppression de la cuisine, du réchaud et des effets des repas sur l’endurance. Les anciennes données restent intactes et sont ignorées. Tests des commandes du feu et de la chaise avec les anciens réglages. Compilation Luau réussie, validation stricte de 180 natives sans erreur ni avertissement. 84 tests sous texlua et 97 avec la suite Luau étendue. Aucun essai en jeu.
 
 SHA-256 du ZIP : 14a17c0c22d95bfc5723cca327e807b8d4640388a7bee7745082a0b94734350b
+
+## v0.21.0 • VISE
+
+Compilation Luau et validation stricte de 180 natives sans erreur ni avertissement. 79 tests sous texlua avec simulation et 92 dans la suite étendue Luau avec le [module de VISE](https://github.com/letilav0/VISE/blob/main/scripts/lib/menu_bridge.luau) et des API de jeu simulées. La suite couvre les anciennes touches inactives, les actions et bascules VISE, les combinaisons manette et le sommeil sans GameUI. Exécuter `python tests/test_vise_menu.py /chemin/luau /chemin/scripts/lib/menu_bridge.luau`. L’ouverture de l’interface, la réception de vise.menu.open et les commandes restent à vérifier en jeu.
+
+SHA-256 du ZIP : 0812289cc2519357a4ae12bbc69695aa0b734bca6ab73459bf828c6bb0bfb2f1

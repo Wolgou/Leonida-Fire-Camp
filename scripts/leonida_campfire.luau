@@ -1,4 +1,4 @@
--- Leonida Campfire 0.20.1 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.21.0 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, pillowDrop=0.13, matLift=0.10,
@@ -60,13 +60,7 @@ do
     local data=[[
 Installer le feu|Set up camp|Lager aufbauen|Monta campo|Montar campamento|Montar acampamento|Rozbij obóz|Разбить лагерь|캠프 설치|キャンプ設営|搭建营地|Kamp kur
 Retirer le feu|Pack up camp|Lager abbauen|Smonta campo|Levantar campamento|Desmontar acampamento|Zwiń obóz|Свернуть лагерь|캠프 철거|キャンプ撤収|收起营地|Kampı topla
-Ouvrir / fermer|Open / close|Öffnen / schließen|Apri / chiudi|Abrir / cerrar|Abrir / fechar|Otwórz / zamknij|Открыть / закрыть|열기 / 닫기|開閉|开关菜单|Aç / kapat
-Installer (raccourci)|Set up (key)|Aufbauen (Taste)|Monta (tasto)|Montar (tecla)|Montar (tecla)|Rozbij (klawisz)|Разбить (клавиша)|설치 키|設営キー|搭建按键|Kur (tuş)
-Retirer (raccourci)|Pack up (key)|Abbauen (Taste)|Smonta (tasto)|Recoger (tecla)|Desmontar (tecla)|Zwiń (klawisz)|Свернуть (клавиша)|철거 키|撤収キー|收起按键|Topla (tuş)
-Reinitialiser les touches|Reset keys|Tasten zurücksetzen|Ripristina tasti|Restablecer teclas|Restaurar teclas|Resetuj klawisze|Сбросить клавиши|키 초기화|キーをリセット|重置按键|Tuşları sıfırla
-Equipement et options >|Gear and settings >|Ausrüstung und Optionen >|Attrezzatura e opzioni >|Equipo y opciones >|Equipamento e opções >|Sprzęt i opcje >|Снаряжение и настройки >|장비 및 설정 >|装備と設定 >|装备和设置 >|Ekipman ve ayarlar >
-Oui|Yes|Ja|Sì|Sí|Sim|Tak|Да|예|はい|是|Evet
-Non|No|Nein|No|No|Não|Nie|Нет|아니요|いいえ|否|Hayır
+
 Dormir|Sleep|Schlafen|Dormi|Dormir|Dormir|Śpij|Спать|잠자기|眠る|睡觉|Uyu
 Se reposer|Rest|Ausruhen|Riposa|Descansar|Descansar|Odpocznij|Отдохнуть|휴식|休む|休息|Dinlen
 Se relever|Get up|Aufstehen|Alzati|Levantarse|Levantar|Wstań|Встать|일어나기|起きる|起身|Kalk
@@ -125,15 +119,7 @@ Interaction native pres du feu|Game prompts by fire|Interaktion am Feuer|Comandi
 Diagnostic : GameUI et invitations|GameUI and invite diagnostics|GameUI- und Einladungstest|Diagnosi GameUI e inviti|Diagnóstico de GameUI e invitaciones|Diagnóstico de GameUI e convites|Test GameUI i zaproszeń|Проверка GameUI и приглашений|GameUI 및 초대 진단|GameUIと招待の診断|界面和邀请诊断|GameUI ve davet testi
 (temporaire)|(temporary)|(temporär)|(temporaneo)|(temporal)|(temporário)|(tymczasowo)|(временно)|(임시)|(一時)|(临时)|(geçici)
 Repos au camp...|Resting...|Ausruhen...|Riposo...|Descansando...|Descansando...|Odpoczynek...|Отдых...|휴식 중...|休憩中...|休息中...|Dinleniliyor...
-Fleches / croix directionnelle   Entree / A   Echap / B|Arrows / D-pad   Enter / A   Esc / B|Pfeile / Steuerkreuz   Enter / A   Esc / B|Frecce / croce   Invio / A   Esc / B|Flechas / cruceta   Intro / A   Esc / B|Setas / direcional   Enter / A   Esc / B|Strzałki / krzyżak   Enter / A   Esc / B|Стрелки / крестовина   Enter / A   Esc / B|방향키   Enter / A   Esc / B|方向キー   Enter / A   Esc / B|方向键   Enter / A   Esc / B|Yön tuşları   Enter / A   Esc / B
-Appuyer sur une touche|Press a key|Taste drücken|Premi un tasto|Pulsa una tecla|Pressione uma tecla|Naciśnij klawisz|Нажмите клавишу|키 입력|キー入力|按下按键|Bir tuşa bas
-Touches sauvegardees.|Keys saved.|Tasten gespeichert.|Tasti salvati.|Teclas guardadas.|Teclas salvas.|Zapisano klawisze.|Клавиши сохранены.|키 저장됨|キー保存済み|已保存按键|Tuşlar kaydedildi.
-Touche deja utilisee. Choisir une autre.|Key in use. Try another.|Taste belegt.|Tasto in uso.|Tecla en uso.|Tecla em uso.|Klawisz zajęty.|Клавиша занята.|사용 중인 키|使用中のキー|按键已占用|Tuş kullanımda.
-Modification annulee.|Change cancelled.|Abgebrochen.|Annullato.|Cambio cancelado.|Alteração cancelada.|Anulowano.|Отменено.|변경 취소|変更取消|已取消|İptal edildi.
-Secours|Recovery|Notzugriff|Recupero|Recuperación|Recuperação|Przywracanie|Восстановление|복구|復旧|恢复|Kurtarma
-Camp : inactif|Camp off|Kein Lager|Nessun campo|Sin campamento|Sem acampamento|Brak obozu|Нет лагеря|캠프 없음|未設営|未扎营|Kamp yok
-Camp : active|Camp active|Lager aktiv|Campo attivo|Campamento activo|Acampamento ativo|Obóz aktywny|Лагерь разбит|캠프 활성|設営済み|已扎营|Kamp aktif
-En cours|Working|In Arbeit|In corso|En curso|Em andamento|W toku|В процессе|진행 중|処理中|处理中|İşleniyor
+
 Repos termine|Rest complete|Ausgeruht|Riposo finito|Descanso terminado|Descanso concluído|Koniec odpoczynku|Отдых завершён|휴식 완료|休憩終了|休息结束|Dinlenme tamam
 Oui. On a enfin du temps pour nous.|Yeah. Finally, some time for us.|Ja. Endlich Zeit für uns.|Sì. Finalmente un po’ di tempo per noi.|Sí. Por fin tiempo para nosotros.|Sim. Até que enfim um tempo pra gente.|Tak. Wreszcie czas dla nas.|Да. Наконец-то время для нас.|응. 드디어 우리만의 시간이야.|うん。やっと二人の時間だね。|好啊，终于有二人时间了。|Evet. Sonunda baş başayız.
 Encore un peu. Viens plus pres.|A little longer. Come closer.|Noch etwas. Komm näher.|Ancora un po’. Avvicinati.|Un poco más. Acércate.|Mais um pouco. Chega perto.|Jeszcze chwilę. Chodź bliżej.|Ещё немного. Сядь поближе.|조금만 더. 가까이 와.|もう少し。こっちに来て。|再待会儿。靠近点。|Biraz daha. Yaklaş.
@@ -196,14 +182,12 @@ function I.text(s)
     end
     local who,line=s:match("^(%a+ %- )(.+)$")
     if who then return who..(d[line] or line) end
-    if s:match("^Camp : ") then return d["En cours"] end
-    if s:match("^Appuyer sur") then return d["Appuyer sur une touche"].." / Esc" end
-    if s:match("^Secours") or s=="Acces de secours." then return d.Secours.." Ctrl + Shift + F9" end
+
     if s:match("^Tenue memorisee") then return d["Memoriser ma tenue"].." ✓" end
     if s:match("^Repos :") then return d["Annuler le repos"].." (Esc)" end
     local name,temp=s:match("^Inviter (%a+)(.*)$")
     if name then return d.Inviter.." "..name..(temp~="" and " "..d["(temporaire)"] or "") end
-    for _,k in ipairs({"Dormir","Avec","Station","Repos termine","Ouvrir / fermer","Installer (raccourci)","Retirer (raccourci)"}) do
+    for _,k in ipairs({"Dormir","Avec","Station","Repos termine"}) do
         if s:sub(1,#k+1)==k.." " then return d[k]..s:sub(#k+1) end
     end
     return s
@@ -217,15 +201,13 @@ local function log(msg)
     end
 end
 local pressed=vise.input.just_pressed
-local function recoveryHeld()
-    return vise.input.is_down and vise.input.is_down("CTRL") and vise.input.is_down("SHIFT")
-end
+
 local function readSaved()
     if not vise.storage then return nil end
     local ok,s=pcall(function()
         local value=vise.storage.get("bindings")
         if type(value)=="table" then return value end
-        return {createKey=vise.storage.get("createKey"),removeKey=vise.storage.get("removeKey")}
+        return {}
     end)
     if ok then return s end
 end
@@ -233,40 +215,20 @@ local function saveBindings(value)
     if not vise.storage then return false end
     return vise.storage.set("bindings",value)
 end
--- Standalone keyboard-driven menu. Both editions embed the same controller.
--- F9 is the default; Ctrl+Shift+F9 is a fixed recovery shortcut.
-local keys, allowed = {}, {}
-local function add(k) keys[#keys+1]=k; allowed[k]=true end
-for n=1,24 do add("F"..n) end
-for n=65,90 do add(string.char(n)) end
-for n=0,9 do add(tostring(n)); add("NUMPAD"..n) end
-for _,k in ipairs({"PAGEUP","PAGEDOWN","HOME","END"}) do add(k) end
 local function readBindings(saved)
     saved=type(saved)=="table" and saved or {}
-    local used={}
-    local function pick(value,default)
-        if allowed[value] and not used[value] then used[value]=true; return value end
-        if not used[default] then used[default]=true; return default end
-        for _,k in ipairs({"PAGEUP","PAGEDOWN","F7","F8","F9"}) do
-            if not used[k] then used[k]=true; return k end
-        end
-    end
-    -- Preserve old create/remove choices when migrating from 0.2.
-    local a=pick(saved.createKey,"F7")
-    local b=pick(saved.removeKey,"F8")
-    local c=pick(saved.menuKey,"F9")
-    return {createKey=a,removeKey=b,menuKey=c,hotkeys=true,oldBox=saved.oldBox==true,lowPillow=saved.lowPillow==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,cinema=saved.cinema~=false,gameUI=saved.gameUI~=false}
+
+    return {oldBox=saved.oldBox==true,lowPillow=saved.lowPillow==true,highMat=saved.highMat==true,radio=saved.radio~=false,flip=saved.flip==true,raised=saved.raised==true,cinema=saved.cinema~=false,gameUI=saved.gameUI~=false}
 end
 local B=readBindings(readSaved())
-local menu={open=false,row=1,capture=nil,message=""}
-local fields={[3]="menuKey",[4]="createKey",[5]="removeKey"}
+
 local function commitBindings()
-    local ok,result=pcall(saveBindings,{createKey=B.createKey,removeKey=B.removeKey,menuKey=B.menuKey,hotkeys=B.hotkeys,oldBox=B.oldBox,lowPillow=B.lowPillow,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,cinema=B.cinema,gameUI=B.gameUI})
-    menu.message=ok and result~=false and "Touches sauvegardees." or "Sauvegarde impossible : session uniquement."
+    local ok,result=pcall(saveBindings,{oldBox=B.oldBox,lowPillow=B.lowPillow,highMat=B.highMat,radio=B.radio,flip=B.flip,raised=B.raised,cinema=B.cinema,gameUI=B.gameUI})
+    if not ok or result==false then log("INFO: Sauvegarde impossible") end
 end
 local page={items={},byId={}}
 function page:add_toggle(id,label,desc,value,callback)
-    local item={label=label,value=value,run=callback}
+    local item={id=id,label=label,value=value,run=callback}
     table.insert(self.items,item);self.byId[id]=item
 end
 function page:add_action(id,label,desc,callback)
@@ -287,105 +249,12 @@ local function shortcut()
     if pad("DPAD_LEFT") then return "create" end
     if pad("DPAD_RIGHT") then return "settings" end
 end
-local function setOpen(open)
-    menu.options=false
-    menu.open=open
-    menu.capture=nil
-    menu.message=""
-    if open then menu.row=1 end
-end
-local function selectKey(k)
-    for _,field in ipairs({"menuKey","createKey","removeKey"}) do
-        if field~=menu.capture and B[field]==k then
-            menu.message="Touche deja utilisee. Choisir une autre."
-            return
-        end
-    end
-    B[menu.capture]=k
-    menu.capture=nil
-    commitBindings()
-end
--- Returns a game action, if any. Input is sampled only on the game tick.
--- Never stop camp lifecycle processing merely because the menu is open.
-local function menuInput()
-    if recoveryHeld() and pressed("F9") then
-        setOpen(true)
-        menu.message="Acces de secours."
-        return nil
-    end
-    if not menu.open then
-        if not B.hotkeys then return nil end
-        if pressed(B.menuKey) then setOpen(true)
-        elseif pressed(B.removeKey) then return "remove"
-        elseif pressed(B.createKey) then return "create" end
-        return nil
-    end
-    if menu.options then
-        local n=#page.items
-        if pressed("ESCAPE") or pad("B") or pressed(B.menuKey) then menu.options=false;menu.row=8
-        elseif pressed("UP") or pad("DPAD_UP") then menu.row=(menu.row-2)%n+1
-        elseif pressed("DOWN") or pad("DPAD_DOWN") then menu.row=menu.row%n+1
-        elseif pressed("ENTER") or pad("A") then
-            local item=page.items[menu.row]
-            if item.value~=nil then item.run(not item.value)
-            elseif item==page.byId.lang then item.run()
-            else item.run(); setOpen(false) end
-        end
-        return nil
-    end
-    if menu.capture then
-        if pressed("ESCAPE") or pad("B") then menu.capture=nil; menu.message="Modification annulee."; return nil end
-        for _,k in ipairs(keys) do
-            if pressed(k) then selectKey(k); return nil end
-        end
-        return nil
-    end
-    if pressed(B.menuKey) or pressed("ESCAPE") or pad("B") then setOpen(false); return nil end
-    if pressed("UP") or pad("DPAD_UP") then menu.row=(menu.row+6)%8+1
-    elseif pressed("DOWN") or pad("DPAD_DOWN") then menu.row=menu.row%8+1
-    elseif menu.row==7 and (pressed("LEFT") or pad("DPAD_LEFT")) then sleepIndex=(sleepIndex-2)%12+1
-    elseif menu.row==7 and (pressed("RIGHT") or pad("DPAD_RIGHT")) then sleepIndex=sleepIndex%12+1
-    elseif pressed("ENTER") or pad("A") then
-        if menu.row==1 then setOpen(false); return "create"
-        elseif menu.row==2 then setOpen(false); return "remove"
-        elseif fields[menu.row] then menu.capture=fields[menu.row]; menu.message=""
-        elseif menu.row==6 then B=readBindings(nil); commitBindings()
-        elseif menu.row==7 then setOpen(false); return "sleep:"..sleepHours[sleepIndex]
-        elseif menu.row==8 then menu.options=true;menu.row=1;menu.message="" end
-    end
-    return nil
-end
-local function menuRows()
-    if menu.options then
-        local labels={}
-        local start=math.floor((menu.row-1)/8)*8
-        for i=start+1,math.min(start+8,#page.items) do
-            local item=page.items[i]
-            table.insert(labels,I.text(item.label)..(item.value==nil and "" or " ["..I.text(item.value and "Oui" or "Non").."]"))
-        end
-        return labels
-    end
-    return {
-        "Installer le feu",
-        "Retirer le feu",
-        "Ouvrir / fermer    ["..B.menuKey.."]",
-        "Installer (raccourci)    ["..B.createKey.."]",
-        "Retirer (raccourci)    ["..B.removeKey.."]",
-        "Reinitialiser les touches",
-        "Dormir "..sleepHours[sleepIndex].." h  < >",
-        "Equipement et options >",
-    }
-end
-local function menuHint()
-    if menu.capture then return "Appuyer sur une touche | Echap : annuler" end
-    return "Fleches / croix directionnelle   Entree / A   Echap / B"
-end
--- Render on the always-on HUD layer; no VISE trainer/overlay menu is required.
+
 local function hud()
-    if not menu.open and not rest and noticeTime<=0 then return end
+    if not rest and noticeTime<=0 then return end
     local w,h=vise.ui.viewport_size()
     if not w or not h or w<1 or h<1 then return end
-    if not menu.open and not rest then
+    if not rest then
         vise.ui.draw_text(w*0.15,h*0.81,I.text(notice),1,1,1,1)
         return
     end
@@ -397,25 +266,7 @@ local function hud()
         elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,I.text("Repos : annuler via interaction / Echap"),1,1,1,1) end
         return
     end
-    local width=math.min(560,w*0.92)
-    local height=math.min(430,h*0.9)
-    local x,y=(w-width)/2,(h-height)/2
-    local pad=math.min(18,width*0.035)
-    local rowH=(height-110)/8
-    if rowH<16 then return end
-    local function rect(a,b,c,d,r,g,bl,alpha) vise.ui.draw_rect(a,b,c,d,r,g,bl,alpha) end
-    local function text(a,b,s,r,g,bl) vise.ui.draw_text(a,b,s,r,g,bl,1) end
-    rect(x,y,width,height,0.055,0.075,0.09,0.96)
-    rect(x,y,width,4,0.98,0.50,0.22,1)
-    text(x+pad,y+14,"LEONIDA CAMPFIRE",1,0.68,0.35)
-    text(x+pad,y+36,I.text(camp and ("Camp : "..camp.phase) or "Camp : inactif"),0.76,0.83,0.86)
-    for i,label in ipairs(menuRows()) do
-        local ry=y+58+(i-1)*rowH
-        if (menu.row-1)%8+1==i then rect(x+pad/2,ry,width-pad,rowH-3,0.26,0.16,0.10,1) end
-        text(x+pad,ry+math.max(2,(rowH-16)/2),((menu.row-1)%8+1==i and "> " or "  ")..(menu.options and label or I.text(label)),1,1,1)
-    end
-    text(x+pad,y+height-44,I.text(menuHint()),0.85,0.88,0.9)
-    text(x+pad,y+height-23,I.text(menu.message~="" and menu.message or "Secours : Ctrl + Maj + F9"),1,0.68,0.35)
+
 end
 local menuSupported=vise.ui and vise.ui.on_hud and vise.ui.viewport_size and vise.ui.draw_rect and vise.ui.draw_text
 if menuSupported then vise.ui.on_hud(hud) end
@@ -447,6 +298,18 @@ local function initOptions()
     local function action(id,label,description,command)
         page:add_action(id,label,description,function() pendingMenuAction=command end)
     end
+    action("create","Installer le feu","","create")
+    action("remove","Retirer le feu","","remove")
+    page:add_action("less","- 1 h","",function() sleepIndex=(sleepIndex-2)%12+1 end)
+    page:add_action("more","+ 1 h","",function() sleepIndex=sleepIndex%12+1 end)
+    page:add_action("sleep","Dormir","",function() pendingMenuAction="sleep:"..sleepIndex end)
+    page:add_action("simple","Sans animation","",function() pendingMenuAction="simple:"..sleepIndex end)
+    action("lie","Se reposer","","pause:rest")
+    action("phone","Telephone","","pose:phone")
+    action("sit","S'asseoir face au feu","","pause:chair")
+    action("together","On se pose ?","","pause:together")
+    action("drink","Prendre un verre","","pause:drink")
+    action("stop","Se relever","","cancel_rest")
     page:add_toggle("radioEnabled","Boombox au prochain camp","Pose gratuite, eteinte au depart.",B.radio,function(on)
         B.radio=on; commitBindings()
     end)
@@ -494,10 +357,13 @@ local function initOptions()
         commitBindings()
     end)
     action("diagnostic","Diagnostic : GameUI et invitations","Ecrit les capacites et les modeles dans vise.log.","diagnostic")
-    action("reset","Reinitialiser les touches","Remettre F9/F7/F8 et activer les raccourcis.","reset")
+
 end
 initOptions()
 local function refreshOptions()
+    page:set_label("phone",rest and rest.hash==PHONE and "Ranger le telephone" or "Telephone")
+    page:set_label("sleep","Dormir "..sleepIndex.." h")
+    page:set_label("simple",I.text("Sans animation").." ("..sleepIndex.." h)")
     page:set_toggle("lowPillow",B.lowPillow)
     page:set_toggle("highMat",B.highMat)
     page:set_toggle("oldBox",B.oldBox)
@@ -513,6 +379,50 @@ local function refreshOptions()
     page:set_toggle("cinema",B.cinema)
     page:set_toggle("raised",B.raised)
     page:set_toggle("gameui",B.gameUI)
+end
+-- VISE owns rendering, navigation, input and persistence of the menu position.
+local bridge,extension
+local syncDelay=0
+local function syncMenu(force)
+    refreshOptions()
+    for _,item in ipairs(page.items) do
+        extension:set_label(item.id,I.text(item.label))
+        if item.value~=nil then extension:set_toggle(item.id,item.value) end
+    end
+    if force or bridge:is_dirty() then
+        if not bridge:sync(force) then error("vise.menu.sync") end
+    end
+end
+local function mountMenu()
+    local api=require("menu_bridge")
+    bridge=api.new()
+    extension=bridge:add_menu("leonida_campfire","Leonida Campfire","L3 + ← / ↓ / →")
+    for _,item in ipairs(page.items) do
+        if item.value==nil then
+            extension:add_action(item.id,I.text(item.label),"",item.run)
+        else
+            extension:add_toggle(item.id,I.text(item.label),"",item.value,item.run)
+        end
+    end
+    syncMenu(true)
+end
+local mounted,reason=pcall(mountMenu)
+if not mounted then log("VISE menu_bridge: "..tostring(reason)) end
+local function menuTick(dt)
+    if not extension then return end
+    bridge:poll()
+    syncDelay=syncDelay-dt
+    if syncDelay<=0 then
+        syncDelay=0.25
+        syncMenu(false)
+    end
+end
+local function openVise()
+    if vise.events and vise.events.emit then
+        local ok,result=pcall(vise.events.emit,"vise.menu.open",true)
+        if ok and result~=false then return end
+    end
+    log("VISE: Extensions & Custom Menus > Leonida Campfire")
 end
 local function valid(h) return h ~= nil and vise.native.handle_valid(h) end
 local function exists(h)
@@ -1063,7 +973,7 @@ end
 local function timedSleep(hours,target)
     log("SLEEP: repos minute, "..hours.." h")
     rest={phase="wait",elapsed=0,hours=hours,simple=true,target=target}
-    setOpen(false)
+
 end
 local function beginRest(hours,simple)
     if rest then return end
@@ -1083,12 +993,13 @@ local function beginRest(hours,simple)
     -- Finite scenario means the game can recover even if the host unloads.
     rest={phase="anim",elapsed=0,hours=hours,actor=h,observed=0,started=false,target=target,hash=target and PILLOW or SLEEP_HASH}
     if not pose(rest,15000) then rest=nil; log("SLEEP: pose impossible, heure inchangee."); return end
-    setOpen(false)
+
 end
 local function pauseAtCamp(mode)
     local shared=mode=="together" or mode=="drink"
     local target=not shared and spot or nil
     if rest or not canInteract(target) then return end
+    if shared and not guest then return end
     if not shared and (not target or (target.key=="chair")~=(mode=="chair")) then return end
     local h=player()
     if not h or not vise.native.resolve("PED::IS_PED_USING_ANY_SCENARIO")
@@ -1428,7 +1339,7 @@ local function contextTick(dt,allowed)
         if context.wait==0 then closeContext("retry") end
         return nil
     end
-    if not allowed or not B.gameUI or menu.open then closeContext("hors contexte"); return nil end
+    if not allowed or not B.gameUI then closeContext("hors contexte"); return nil end
     local desired=rest and (rest.phase~="in" and "cancel" or nil) or context.stage
     if rest and (rest.phase=="changing" or (rest.phase=="pause" and rest.target and rest.target.key=="bed" and not rest.started)) then closeContext("changement de pose");return nil end
     if rest and rest.phase=="in" then closeContext("reveil"); return nil end
@@ -1517,7 +1428,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.20.1 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.21.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1556,13 +1467,16 @@ local function skipOptionalProp(c)
 end
 local function step(dt)
     noticeTime=math.max(0,noticeTime-dt)
-    if menu.open then refreshOptions() end
+    local ok,err=pcall(menuTick,dt)
+    if not ok and mounted then log("VISE menu: "..tostring(err));mounted=false end
     local action=pendingMenuAction
     pendingMenuAction=nil
+
     if not vise.native.available() then closeWheel(); nearCamp=false; closeContext("natives indisponibles"); stopRest(); return end
     local previous=I.code
     I.update(dt)
     if previous~=I.code then
+        syncDelay=0
         closeWheel()
         closeContext("language")
         context.wait=0.4
@@ -1573,19 +1487,17 @@ local function step(dt)
     if spot~=focus and not rest then closeContext("equipement") end
     spot=focus
     nearBed=spot~=nil and spot.key=="bed"
-    if not action and not rest then
-        local direct=not menu.open and not wheel and shortcut()
-        if direct=="settings" and menuSupported then setOpen(true)
-        elseif direct=="create" or direct=="remove" then action=direct
-        elseif menuSupported and (not vise.ui.available or vise.ui.available()) then action=menuInput()
-        else
-            if menu.open then setOpen(false) end
-            if B.hotkeys then
-                if pressed(B.removeKey) then action="remove" elseif pressed(B.createKey) then action="create" end
-            end
-        end
+    local direct=shortcut()
+    if direct=="settings" then openVise()
+    elseif direct=="remove" then action=direct
+    elseif not action and not rest and not wheel then action=direct end
+    if (action=="pause:rest" or action=="pose:phone") and not nearBed then
+        action=nil
+    elseif action=="pose:phone" then
+        action=rest and (rest.hash==PHONE and "bed:rest" or "bed:phone") or "pause:phone"
+    elseif rest and action and action:match("^sleep:%d+$") then
+        action="nap:"..action:sub(7)
     end
-    if pendingMenuAction then action=pendingMenuAction;pendingMenuAction=nil end
 
     local companion=guest and guest.handle
     if context.companion~=companion then
@@ -1593,7 +1505,7 @@ local function step(dt)
         closeContext("invite")
     end
     if wheel then
-        if action or menu.open or spot~=wheel.radio or not canInteract(wheel.radio) then closeWheel()
+        if action or spot~=wheel.radio or not canInteract(wheel.radio) then closeWheel()
         else
             local ok,cmd=pcall(tickWheel,dt)
             if not ok then closeWheel(); log("RADIO: roue indisponible "..tostring(cmd))
@@ -1626,7 +1538,7 @@ local function step(dt)
     elseif action and action:match("^nap:%d+$") and sleepHours[tonumber(action:sub(5))] then
         sleepLying(tonumber(action:sub(5)))
     elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
-    elseif action=="reset" then B=readBindings(nil); commitBindings() end
+    end
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
     elseif action=="dismiss" and guest then guest.dismiss=true
@@ -1756,7 +1668,7 @@ local function step(dt)
         c.fx=fx
 
         c.phase,c.elapsed="active",0
-        log("Feu allume. "..B.removeKey.." pour eteindre.")
+        log("Feu allume.")
     elseif c.phase == "active" then
         for _, ent in ipairs(c.entities) do
             if not exists(ent) then requestCleanup("objet disparu"); return end
@@ -1810,7 +1722,7 @@ vise.on_unload(function(reason)
     if context.id then log("GAMEUI: fermeture non confirmee au dechargement.") end
     if not camp then return end
     if reason == "shutdown" or not vise.native.available() then
-        log("Arret hote : nettoyage natif non garanti. Utiliser "..B.removeKey.." avant de quitter.")
+        log("Arret hote : nettoyage natif non garanti. Ranger le camp avant de quitter.")
         return
     end
     stopRest()
@@ -1827,5 +1739,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.20.1 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
-if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
+log("v0.21.0 charge | VISE Extensions | L3 + D-pad | solo")
+
