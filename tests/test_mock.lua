@@ -67,14 +67,6 @@ local function scenario(options)
             assert(e==h(1) and id==0x5226);return -3.2,2.95,options.head
         end)
     end
-    m.stamina=options.stamina or 50
-    define("PED::_GET_PED_STAMINA","h->f32",function(e) assert(e==h(1));return m.stamina end)
-    define("PED::_GET_PED_MAX_STAMINA","h->f32",function(e) assert(e==h(1));return 100 end)
-    define("PED::CHANGE_PED_STAMINA","h,f32->b",function(e,n)
-        assert(e==h(1) and n>0 and n<=100-m.stamina)
-        if options.refuseFood then return false end
-        m.stamina=m.stamina+n; return true
-    end)
     define("CAMERA::IS_SCREEN_FADED_IN","->b",function() return not m.faded end)
     define("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b",function() return m.cutscene==true end)
     define("ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",function(e,x,y,z)
@@ -94,7 +86,7 @@ local function scenario(options)
             m.animStarts=(m.animStarts or 0)+1
         end)
     define("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",function(e,hash,ms)
-        assert(hash==0xA399EA23 or hash==0xCCB80502 or hash==0x74A70E3A or hash==0xC244946D or hash==0x9074D356 or hash==0xCC094284); assert(ms>0)
+        assert(hash==0xCCB80502 or hash==0x74A70E3A or hash==0xC244946D or hash==0x9074D356 or hash==0xCC094284); assert(ms>0)
         if not options.animFail and not (options.noChair and (hash==0xCE2530B4 or (options.noChair==true and hash==0x2B70AE24))) then m.scenarios[e]=hash end
         m.animStarts=(m.animStarts or 0)+1
     end)
@@ -427,7 +419,7 @@ if extended then
     tests["VISE native interaction toggle and diagnostics"]=function()
         local m=scenario({viseMenu=true,gameUI=true}); m:click("create"); m:run(30); m.py=1; m:expectGroup("Interagir avec le feu")
         m:click("gameui","toggle",false); m:run(5); assert(not m.activeGroup and m.saved.bindings.gameUI==false)
-        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.20.0") and m:hasLog("0x6B13B6B43F959856"))
+        m:click("diagnostic"); assert(m:hasLog("DIAG: v0.20.1") and m:hasLog("0x6B13B6B43F959856"))
         m:click("gameui","toggle",true); m:expectGroup("Interagir avec le feu")
     end
     tests["guest model unavailable and spawn refusal diagnostic"]=function()
@@ -504,39 +496,6 @@ if extended then
     end
 end
 
-local function kitchen(o)
-    o=o or {};o.gameUI=true;o.saved=o.saved or {campgear1={veg=3,fish=2}}
-    local m=scenario(o);m:run(35,"F7");m.py=2;m:expectGroup("Interagir avec le feu")
-    m:choose(2);m:expectGroup("Legumes grilles")
-    return m
-end
-tests["two recipes persist and restore stamina once"]=function()
-    for i,k in ipairs({"grilled","papillote"}) do
-        local m=kitchen();m:choose(i);m:expectGroup("Annuler la cuisson");assert(m.saved.campgear1.veg==3)
-        m:run(21);local d=m.saved.campgear1;assert(d[k]==1 and d.veg==3 and d.fish==2)
-        local n=kitchen({saved=m.saved});n:choose(3);n:run(4);n:choose(i);n:expectGroup("Annuler le repas")
-        n:run(25);assert(n.saved.campgear1[k]==0 and n.stamina==50+15*i and n.animStops==1 and n.advances==0)
-    end
-end
-tests["cooking cancelled by distance mission or user"]=function()
-    for i=1,3 do
-        local m=kitchen();m:choose(2);m:expectGroup("Annuler la cuisson")
-        if i==1 then m:choose(1) elseif i==2 then m.px=10 else m.mission=true end
-        m:run(30);assert(m.saved.campgear1.veg==3 and not m.saved.campgear1.papillote)
-    end
-end
-
-tests["no lost portion when eating fails or is interrupted"]=function()
-    for _,o in ipairs({{refuseFood=true},{stamina=100},{missingNative="PED::CHANGE_PED_STAMINA"},{animFail=true},{cancel=true},{saveFail=true}}) do
-        o.saved={campgear1={grilled=1}};local m=kitchen(o);m:choose(3);m:run(4);m:choose(1)
-        if o.cancel then m:run(1,"ESCAPE") end
-        m:run(30);assert(m.saved.campgear1.grilled==1 and m.stamina==(o.stamina or 50))
-    end
-end
-tests["meal caps stamina at maximum"]=function()
-    local m=kitchen({stamina=98,saved={campgear1={grilled=1}}})
-    m:choose(3);m:run(4);m:choose(1);m:run(25);assert(m.stamina==100 and m.saved.campgear1.grilled==0)
-end
 
 tests["Leonida Rest direct mat interaction and return"]=function()
     local m=scenario({gameUI=true,saved={campgear1={bag=1}}})
@@ -787,11 +746,10 @@ if extended then
         m:run(5,"F8"); m:empty(); m:run(35,"F7"); assert(m.next==9 and m.fx)
     end
 end
-tests["cook beside chair while standing"]=function()
-    local m=scenario({radio=true,gameUI=true,saved={campgear1={veg=2,mat=false,equip_chair=true}}})
-    m:run(40,"F7");m.py=1.25;m:expectGroup("S'asseoir face au feu");m:choose(3)
-    m:expectGroup("Legumes grilles");m:choose(1);m:run(24)
-    assert(m.saved.campgear1.grilled==1 and not m.playing);m:run(6,"F8");m:empty()
+tests["chair offers only seat and fire"]=function()
+    local m=scenario({radio=true,gameUI=true,saved={campgear1={mat=false,equip_chair=true}}})
+    m:run(40,"F7");m.py=1.25;m:expectGroup("S'asseoir face au feu")
+    assert(#m.groups[m.activeGroup]==2 and m.groups[m.activeGroup][2]=="Interagir avec le feu");m:choose(2);m:expectGroup("Dormir")
 end
 tests["chair only offers stand even with a radio"]=function()
     local m=scenario({radio=true,gameUI=true,saved={campgear1={mat=false,equip_chair=true}}})
@@ -841,10 +799,10 @@ tests["wheel missing falls back to native groups"]=function()
     m:run(35,"F7"); m.px,m.py=m.rx,m.ry; m:expectGroup("Boombox"); m:choose(2)
     m:expectGroup("Allumer"); m:choose(1); assert(m.playing)
 end
-tests["free gear and food ignore stale economy"]=function()
-    local o={saved={campgear1={real=true,pending="wood",wood=0}}}
-    local m=kitchen(o);m:choose(1);m:run(25)
-    assert(m.saved.campgear1.grilled==1 and m.charges==0 and m.next==4)
+tests["legacy meals and stove ignored at fire"]=function()
+    local o={saved={campgear1={real=true,equip_stove=true,grilled=3,papillote=1,pending="wood",wood=0}}}
+    o.gameUI=true; local m=scenario(o);m:run(40,"F7");m.py=2;m:expectGroup("Interagir avec le feu")
+    assert(#m.groups[m.activeGroup]==1 and m.charges==0 and m.next==4 and m.saved.campgear1.grilled==3)
     for _,n in ipairs(m.calls) do assert(n~="VISE::_ADD_CASH") end
 end
 tests["translations preserve action and duration"]=function()
@@ -869,9 +827,9 @@ if extended then
     tests["free unowned equipment and language cycle"]=function()
         local m=scenario({locale=0,saved={campgear1={real=true}}})
         m:click("equip_chair","toggle",true);m:click("equip_lamp","toggle",true)
-        m:click("equip_stove","toggle",true);m:click("mat","toggle",false)
+        m:click("mat","toggle",false)
         m:click("lang");assert(m.saved.campLanguage=="fr")
-        m:run(50,"F7");assert(m.fx and m.next==5 and m.charges==0)
+        m:run(50,"F7");assert(m.fx and m.next==4 and m.charges==0)
         m:run(8,"F8");m:empty()
     end
 end

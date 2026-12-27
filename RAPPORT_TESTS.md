@@ -226,3 +226,9 @@ Compilation Luau réussie. Validation stricte du profil VISE 1.0.2.1 sur 191 nat
 La correspondance des langues repose sur les observations publiées dans [NativeQuit](https://github.com/0xAuro/NativeQuit/blob/main/src/lang.rs). Aucune validation dans GTA VI. Vérifier les codes de langue, les glyphes, le cadrage, les poses, la manette et le passage du temps en jeu.
 
 SHA-256 du ZIP : e9449962c6014324dce37a63bf014d729de94a1dc579d62b42ebdca0eed23f75
+
+## v0.20.1 • VISE
+
+Suppression de la cuisine, du réchaud et des effets des repas sur l’endurance. Les anciennes données restent intactes et sont ignorées. Tests des commandes du feu et de la chaise avec les anciens réglages. Compilation Luau réussie, validation stricte de 180 natives sans erreur ni avertissement. 84 tests sous texlua et 97 avec la suite Luau étendue. Aucun essai en jeu.
+
+SHA-256 du ZIP : 14a17c0c22d95bfc5723cca327e807b8d4640388a7bee7745082a0b94734350b

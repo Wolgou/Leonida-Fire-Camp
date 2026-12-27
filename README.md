@@ -1,13 +1,13 @@
-# Leonida Campfire v0.20.0
+# Leonida Campfire v0.20.1
 
 Single-player camping for GTA VI build 1.0.2.1 using VISE Luau.
 
-**[Download the VISE ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_VISE_v0.20.0.zip)** · [Guide en français](hybrid/INSTALLATION_FR.md) · [Build guide](hybrid/BUILD.md)
+**[Download the VISE ZIP](https://github.com/Wolgou/Leonida-Fire-Camp/raw/refs/heads/main/Leonida_VISE_v0.20.1.zip)** · [Guide en français](hybrid/INSTALLATION_FR.md) · [Build guide](hybrid/BUILD.md)
 
 Install the script in the VISE scripts folder. The optional camera plugin goes alongside vise-luau.asi and is unchanged since v0.18.0. Disable other editions of the camp and the standalone rest demo.
 
 - F7 sets up camp with bedding, F8 packs it up and F9 opens settings. On a controller hold L3 and press D-pad left, down or right respectively.
-- No shopping or money requirements. Choose a chair, lantern, stove, radio or sleeping mat in equipment settings and redeploy. Cook either recipe for free and keep prepared portions.
+- No shopping or money requirements. Choose a chair, lantern, radio or sleeping mat in equipment settings and redeploy.
 - Rest by the mat and choose Sleep for 1–12 hours. The current pose is kept through the start of the fade. The phone is an animation. The camera sequence is original to the mod.
 - Game language detection supports French, English, German, Italian, Spanish, Portuguese, Polish, Russian, Korean, Japanese, Chinese and Turkish. Cycle the language setting under Equipment to override detection or return to auto. Technical logs remain in French.
 

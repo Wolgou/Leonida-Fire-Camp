@@ -1,4 +1,4 @@
--- Leonida Campfire 0.20.0 | VISE Luau | GTA VI 1.0.2.1 offline
+-- Leonida Campfire 0.20.1 | VISE Luau | GTA VI 1.0.2.1 offline
 -- Source only. See README_FR.md before installing.
 local CFG = {
     chairYaw=math.pi, chairHeight=0.44, chairForward=0.25, bedHeight=0.025, pillowDrop=0.13, matLift=0.10,
@@ -80,12 +80,6 @@ Consulter le telephone|Check phone|Handy ansehen|Guarda il telefono|Mirar teléf
 Annuler le repos|Cancel rest|Ruhe beenden|Annulla riposo|Cancelar descanso|Cancelar descanso|Przerwij odpoczynek|Прервать отдых|휴식 취소|休憩をやめる|取消休息|Dinlenmeyi iptal et
 Interagir avec le feu|Use campfire|Lagerfeuer nutzen|Usa falò|Usar fogata|Usar fogueira|Użyj ogniska|У костра|모닥불 사용|焚き火を使う|使用篝火|Ateşi kullan
 S'asseoir face au feu|Sit by the fire|Am Feuer sitzen|Siediti al fuoco|Sentarse al fuego|Sentar junto ao fogo|Usiądź przy ogniu|Сесть у костра|불 앞에 앉기|火のそばに座る|坐到火边|Ateşe otur
-Cuisiner|Cook|Kochen|Cucina|Cocinar|Cozinhar|Gotuj|Готовить|요리|料理する|烹饪|Pişir
-Manger|Eat|Essen|Mangia|Comer|Comer|Jedz|Поесть|먹기|食べる|进食|Ye
-Legumes grilles|Grilled vegetables|Grillgemüse|Verdure grigliate|Verduras asadas|Legumes grelhados|Grillowane warzywa|Овощи на гриле|구운 채소|焼き野菜|烤蔬菜|Izgara sebze
-Papillote|Foil fish|Folienfisch|Pesce al cartoccio|Pescado al papillote|Peixe no papelote|Ryba w folii|Рыба в фольге|생선구이|魚の包み焼き|纸包鱼|Folyoda balık
-Annuler la cuisson|Stop cooking|Kochen abbrechen|Annulla cottura|Dejar de cocinar|Parar de cozinhar|Przerwij gotowanie|Отменить готовку|요리 취소|調理をやめる|停止烹饪|Pişirmeyi durdur
-Annuler le repas|Stop eating|Essen abbrechen|Smetti di mangiare|Dejar de comer|Parar de comer|Przerwij jedzenie|Перестать есть|식사 취소|食事をやめる|停止进食|Yemeği bırak
 Fermer|Close|Schließen|Chiudi|Cerrar|Fechar|Zamknij|Закрыть|닫기|閉じる|关闭|Kapat
 Inviter|Invite|Einladen|Invita|Invitar|Convidar|Zaproś|Пригласить|초대|招待|邀请|Davet et
 Avec|With|Mit|Con|Con|Com|Z|С|함께|一緒に|同行|Birlikte
@@ -104,7 +98,6 @@ Au camp|At camp|Im Lager|Al campo|En el campamento|No acampamento|W obozie|В л
 Sac de couchage|Sleeping bag|Schlafsack|Sacco a pelo|Saco de dormir|Saco de dormir|Śpiwór|Спальник|침낭|寝袋|睡袋|Uyku tulumu
 Chaise|Chair|Stuhl|Sedia|Silla|Cadeira|Krzesło|Стул|의자|椅子|椅子|Sandalye
 Lanterne|Lantern|Laterne|Lanterna|Farol|Lanterna|Latarnia|Фонарь|랜턴|ランタン|提灯|Fener
-Rechaud|Stove|Kocher|Fornello|Hornillo|Fogareiro|Kuchenka|Горелка|버너|コンロ|炉具|Ocak
 Annuler|Cancel|Abbrechen|Annulla|Cancelar|Cancelar|Anuluj|Отмена|취소|キャンセル|取消|İptal
 Suite|Next|Weiter|Avanti|Siguiente|Próximo|Dalej|Далее|다음|次へ|下一页|Sonraki
 Allumer|Turn on|Einschalten|Accendi|Encender|Ligar|Włącz|Включить|켜기|オン|开启|Aç
@@ -148,12 +141,6 @@ Notre premiere viree ? Tu avais rate la sortie.|Our first drive? You missed the 
 Tu avais promis une nuit tranquille. Enfin !|You promised a quiet night. Finally!|Du hast Ruhe versprochen. Endlich!|Una notte tranquilla, finalmente!|Prometiste una noche tranquila. ¡Por fin!|Uma noite tranquila, enfim!|Wreszcie spokojna noc!|Наконец-то тихая ночь!|드디어 조용한 밤이네!|やっと静かな夜だね！|终于有个安静的夜晚了！|Sonunda sakin bir gece!
 La plage au lever du soleil. Toi et moi.|The beach at sunrise. You and me.|Bei Sonnenaufgang am Strand. Du und ich.|In spiaggia all’alba. Io e te.|La playa al amanecer. Tú y yo.|Praia ao amanhecer. Eu e você.|Plaża o świcie. Ty i ja.|На пляж на рассвете. Ты и я.|해 뜰 때 바닷가에 가자. 우리 둘이.|夜明けの海へ。二人で。|日出时去海边。就咱俩。|Gün doğarken sahile. Sen ve ben.
 Demain, je conduis. Tu choisis la route.|I drive tomorrow. You pick the route.|Morgen fahre ich. Du wählst die Route.|Domani guido io. Tu scegli la strada.|Mañana conduzco yo. Tú eliges la ruta.|Amanhã eu dirijo. Você escolhe a rota.|Jutro prowadzę. Ty wybierasz trasę.|Завтра я за рулём. Ты выбираешь маршрут.|내일은 내가 운전할게. 길은 네가 정해.|明日は私が運転する。道は任せたよ。|明天我开车，你选路线。|Yarın ben sürerim. Rotayı sen seç.
-Aucune portion.|No meals left.|Keine Portion übrig.|Nessuna porzione.|Sin porciones.|Sem porções.|Brak porcji.|Нет порций.|남은 음식 없음|料理がありません|没有食物|Yemek kalmadı.
-Endurance pleine ou indisponible.|Stamina full or unavailable.|Ausdauer voll oder nicht verfügbar.|Resistenza piena o non disponibile.|Resistencia llena o no disponible.|Vigor cheio ou indisponível.|Kondycja pełna lub niedostępna.|Выносливость полная или недоступна.|기력 최대 또는 사용 불가|スタミナ最大または利用不可|体力已满或不可用|Dayanıklılık dolu veya kullanılamıyor.
-endurance recuperee.|stamina restored|Ausdauer erholt|resistenza recuperata|resistencia recuperada|vigor recuperado|kondycja odnowiona|силы восстановлены|기력 회복|スタミナ回復|体力恢复|dayanıklılık yenilendi
-Preparation annulee.|Cooking cancelled.|Kochen abgebrochen.|Cottura annullata.|Cocción cancelada.|Preparo cancelado.|Anulowano gotowanie.|Готовка отменена.|요리 취소|調理中止|已取消烹饪|Pişirme iptal edildi.
-Portion conservee.|Meal kept.|Portion behalten.|Porzione conservata.|Ración conservada.|Porção mantida.|Zachowano posiłek.|Порция сохранена.|음식 보관|料理を保持|已保留食物|Yemek saklandı.
-Stock plein.|Storage full|Lager voll|Spazio esaurito|Inventario lleno|Estoque cheio|Brak miejsca|Нет места|저장 공간 부족|空きなし|已满|Depo dolu
 Indisponible|Unavailable|Nicht verfügbar|Non disponibile|No disponible|Indisponível|Niedostępne|Недоступно|사용 불가|利用不可|不可用|Kullanılamıyor
 Sauvegarde impossible|Save failed|Speichern fehlgeschlagen|Salvataggio fallito|Error al guardar|Erro ao salvar|Błąd zapisu|Ошибка сохранения|저장 실패|保存失敗|保存失败|Kayıt başarısız
 Changer la langue|Language|Sprache|Lingua|Idioma|Idioma|Język|Язык|언어|言語|语言|Dil
@@ -199,13 +186,10 @@ function I.text(s)
     if d[s] then return d[s] end
     if s:match("^Sauvegarde") or s=="Stockage bloque." then return d["Sauvegarde impossible"] end
     if s:match("^Repos interrompu") or s:match("^Animation refusee") or s:match("^Pose indisponible") or s:match("^Animation indisponible") then return d.Indisponible.." - "..d["Sans animation"] end
-    if s:match("^Repas interrompu") or s:match("^Endurance refusee") then return d["Portion conservee."] end
-    if s:match("^Erreur de restitution") or s:match("^Terminer l'action") or s:match("^Repas indisponible") or s:match("^modele absent") or s:match("^sol inadapte") then return d.Indisponible end
+    if s:match("^modele absent") or s:match("^sol inadapte") then return d.Indisponible end
     if s:match("^Reglage station ") then return d.Station.." "..s:match("%d+$") end
     if s:match("refuse") or s:match("indisponible") or s=="Audio non confirme" or s=="Aucune station" or s=="Erreur audio" then return d.Indisponible end
     if s=="Allumer d'abord" then return d.Allumer end
-    local ready=s:match("^(.-) en stock%.")
-    if ready then return I.text(ready).." - "..d.Cuisiner.." > "..d.Manger end
     if s:find(" / ",1,true) then
         local a,b=s:match("^(.-) / (.+)$")
         if a and a~="Ouvrir" then return I.text(a).." / "..I.text(b) end
@@ -219,7 +203,7 @@ function I.text(s)
     if s:match("^Repos :") then return d["Annuler le repos"].." (Esc)" end
     local name,temp=s:match("^Inviter (%a+)(.*)$")
     if name then return d.Inviter.." "..name..(temp~="" and " "..d["(temporaire)"] or "") end
-    for _,k in ipairs({"Dormir","Avec","Legumes grilles","Papillote","Station","Repos termine","Ouvrir / fermer","Installer (raccourci)","Retirer (raccourci)"}) do
+    for _,k in ipairs({"Dormir","Avec","Station","Repos termine","Ouvrir / fermer","Installer (raccourci)","Retirer (raccourci)"}) do
         if s:sub(1,#k+1)==k.." " then return d[k]..s:sub(#k+1) end
     end
     return s
@@ -409,10 +393,7 @@ local function hud()
         local alpha=rest.phase=="out" and math.min(1,rest.elapsed/0.5) or 0
         if rest.phase=="in" then alpha=1-math.min(1,rest.elapsed/0.5) end
         if alpha>0 then vise.ui.draw_rect(0,0,w,h,0,0,0,alpha) end
-        if rest.recipe then
-            local progress=rest.phase=="cook" and math.min(100,math.floor(rest.elapsed*25)) or math.min(100,math.floor(rest.observed*100/3))
-            vise.ui.draw_text(w*0.36,h*0.84,I.text(rest.recipe.label).." / "..progress.."%",1,1,1,1)
-        elseif alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,I.text("Repos au camp..."),1,1,1,1)
+        if alpha>0.5 then vise.ui.draw_text(w/2-70,h/2,I.text("Repos au camp..."),1,1,1,1)
         elseif rest.phase=="anim" then vise.ui.draw_text(w*0.36,h*0.89,I.text("Repos : annuler via interaction / Echap"),1,1,1,1) end
         return
     end
@@ -441,7 +422,6 @@ if menuSupported then vise.ui.on_hud(hud) end
 local equipment={
     {"chair","Chaise","prop_am_chair_camping_01a",0,-1.55},
     {"lamp","Lanterne","prop_am_lantern_01a",1.8,1.3},
-    {"stove","Rechaud","prop_am_camping_stove_01a",2.7,1.3}
 }
 
 local function duplicate(t)
@@ -453,13 +433,6 @@ local function readGear()
     local ok,v=pcall(function() return vise.storage.get("campgear1") end)
     if not ok or (v~=nil and type(v)~="table") then return {blocked=true} end
     v=v or {}
-
-    for _,key in ipairs({"grilled","papillote"}) do
-        local n=v[key]
-        if n==nil then n=0 end
-        if type(n)~="number" or n<0 or n>1000000 or n%1~=0 then return {blocked=true} end
-    end
-
     return v
 end
 local gear=readGear()
@@ -469,7 +442,6 @@ local function storeGear(d)
     if ok and saved==true then gear=d; return true end
     return false
 end
-local function owns(k) return (gear[k] or 0)>0 end
 
 local function initOptions()
     local function action(id,label,description,command)
@@ -1144,75 +1116,6 @@ local function pauseAtCamp(mode)
     if not pose(rest,90000) then rest=nil; return end
     log("CAMP: "..mode)
 end
--- Only the fire opens this kitchen. Keep ingredients until cooking completes.
-local recipes={
-    {key="grilled",label="Legumes grilles",energy=15},
-    {key="papillote",label="Papillote",energy=30}
-}
-local EAT=0xA399EA23 -- stand_eat_handheldfood
-
-local function staminaRoom(h)
-    local ok,cur=pcall(vise.native.call,"PED::_GET_PED_STAMINA","h->f32",h)
-    local valid,cap=pcall(vise.native.call,"PED::_GET_PED_MAX_STAMINA","h->f32",h)
-    if ok and valid and type(cur)=="number" and type(cap)=="number" and cur>=0 and cap>0 and cap<100000 then
-        return math.max(0,cap-cur)
-    end
-end
-local function startMeal(mode,i)
-    local r=recipes[i]
-    if rest or not r or not canInteract() then return end
-    if gear.blocked then log("INFO: Stockage bloque.") return end
-    local h=camp.owner
-    if mode=="cook" then
-
-        if (gear[r.key] or 0)>=1000000 then log("INFO: Stock plein.") return end
-        rest={phase="cook",elapsed=0,recipe=r}
-        return
-    end
-    if not owns(r.key) then log("INFO: Aucune portion.") return end
-    for _,name in ipairs({"PED::_GET_PED_STAMINA","PED::_GET_PED_MAX_STAMINA","PED::CHANGE_PED_STAMINA",
-        "TASK::TASK_START_SCENARIO_IN_PLACE_HASH","PED::IS_PED_USING_ANY_SCENARIO",
-        "PED::IS_PED_USING_SCENARIO_HASH","TASK::CLEAR_PED_TASKS"}) do
-        if not vise.native.resolve(name) then log("INFO: Repas indisponible sur cette version.") return end
-    end
-    local room=staminaRoom(h)
-    if not room or room<=0 then log("INFO: Endurance pleine ou indisponible.") return end
-    if vise.native.call("PED::IS_PED_USING_ANY_SCENARIO","h,b->b",h,false) then log("INFO: Terminer l'action en cours.") return end
-    rest={phase="eat",elapsed=0,actor=h,hash=EAT,recipe=r,observed=0}
-    local ok=pcall(pose,rest,12000)
-    if not ok then stopRest();log("INFO: Animation indisponible.") end
-end
-local function mealTick(r,dt)
-    if not canInteract() or gear.blocked then stopRest();return end
-    local dish=r.recipe
-    if r.phase=="cook" then
-        if r.elapsed<4 then return end
-        stopRest()
-
-        local d=duplicate(gear)
-
-        d[dish.key]=(d[dish.key] or 0)+1
-        if storeGear(d) then log("INFO: "..dish.label.." en stock. Cuisiner > Manger.")
-        else log("INFO: Sauvegarde impossible, repas annule.") end
-        return
-    end
-    if not scenarioIs(r.actor,EAT) then
-        if r.started or r.elapsed>=4 then stopRest();log("INFO: Repas interrompu, portion conservee.") end
-        return
-    end
-    r.started=true;r.observed=r.observed+dt
-    if r.observed<3 then return end
-    local room=staminaRoom(r.actor)
-    stopRest()
-    if not room or room<=0 or not owns(dish.key) then log("INFO: Portion conservee.") return end
-    local old=gear
-    local d=duplicate(old);d[dish.key]=d[dish.key]-1
-    if not storeGear(d) then log("INFO: Sauvegarde impossible, repas annule.") return end
-    local ok,applied=pcall(vise.native.call,"PED::CHANGE_PED_STAMINA","h,f32->b",r.actor,math.min(room,dish.energy))
-    if ok and applied==true then log("INFO: "..dish.label.." / endurance recuperee.")
-    elseif storeGear(old) then log("INFO: Endurance refusee, portion restituee.")
-    else log("INFO: Erreur de restitution. Verifier le stock.") end
-end
 -- Keep the camera and mat through a change of scenario. Clear only our own pose.
 local function changeBedPose(hash)
     local r=rest
@@ -1239,11 +1142,10 @@ end
 local function restTick(dt)
     if not rest then return end
     if rest.phase~="in" and pressed("ESCAPE") then
-        local food=rest.recipe;stopRest(); log(food and "INFO: Preparation annulee." or "Repos annule."); return
+        stopRest(); log("Repos annule."); return
     end
     local delta=math.min(math.max(dt,0),0.25)
     rest.elapsed=rest.elapsed+delta
-    if rest.phase=="cook" or rest.phase=="eat" then mealTick(rest,delta);return end
     if rest.phase=="in" then if rest.elapsed>=0.5 then rest=nil end; return end
     if rest.phase=="changing" then
         if not canInteract(rest.target) or rest.actor~=player() or rest.elapsed>=2.5 then stopRest();return end
@@ -1470,12 +1372,6 @@ local function groupSpec(stage)
             {prefix..":"..chosenHours,"more","less",back}
     elseif stage=="bed" then
         return {"Repos allonge","Consulter le telephone","Dormir","Retour"},{"pause:rest","pause:phone","show:sleep","close"}
-    elseif stage=="kitchen" then
-        return {"Legumes grilles","Papillote","Manger","Retour"},
-            {"cook:1","cook:2","show:meals","close"}
-    elseif stage=="meals" then
-        return {"Legumes grilles x"..(gear.grilled or 0),"Papillote x"..(gear.papillote or 0),"Retour"},
-            {"eat:1","eat:2","show:kitchen"}
     elseif stage=="social" and guest then
         local who=guest.name=="jason" and "Jason" or "Lucia"
         return {"On se pose ?","Prendre un verre","Se dire au revoir","Retour"},
@@ -1486,8 +1382,6 @@ local function groupSpec(stage)
     elseif stage=="invite" then
         return {"Inviter Lucia","Inviter Jason","Fermer","Retour"},{"invite:lucia","invite:jason","close","show:root"}
     elseif stage=="cancel" then
-        if rest and rest.phase=="cook" then return {"Annuler la cuisson"},{"cancel_rest"} end
-        if rest and rest.phase=="eat" then return {"Annuler le repas"},{"cancel_rest"} end
         if rest and rest.phase=="pause" then
             if (rest.hash==LOUNGE or rest.hash==PHONE) and rest.target and rest.target.key=="bed" then
                 return restChoices(rest.hash==PHONE),
@@ -1510,7 +1404,7 @@ local function groupSpec(stage)
     end
     if spot and spot.key=="chair" then
         if nearCamp then
-            return {"S'asseoir face au feu","Interagir avec le feu","Cuisiner"},{"pause:chair","show:root","show:kitchen"}
+            return {"S'asseoir face au feu","Interagir avec le feu"},{"pause:chair","show:root"}
         end
         return {"S'asseoir face au feu"},{"pause:chair"}
     end
@@ -1520,7 +1414,7 @@ local function groupSpec(stage)
         if nearCamp then labels[4]="Interagir avec le feu"; actions[4]="show:root" end
         return labels,actions
     end
-    return {"Interagir avec le feu","Cuisiner"},{"show:root","show:kitchen"}
+    return {"Interagir avec le feu"},{"show:root"}
 end
 local function contextTick(dt,allowed)
     local ui,why=uiAvailable()
@@ -1623,7 +1517,7 @@ local function diagnostics()
             log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil))
         end
     end
-    log("DIAG: v0.20.0 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
+    log("DIAG: v0.20.1 gameui="..tostring(ui~=nil).." status="..status.." raison="..tostring(why).." generation="..tostring(currentGeneration(vise.gameui)))
     if not vise.native.available() then log("DIAG: natives indisponibles."); return end
     for _,n in ipairs(inviteNatives) do log("DIAG: "..n.."="..tostring(vise.native.resolve(n)~=nil)) end
     log("DIAG: personnage="..tostring(currentLead()).." camp="..tostring(camp and camp.phase).." proximite="..tostring(nearCamp).." interaction="..tostring(B.gameUI))
@@ -1725,17 +1619,13 @@ local function step(dt)
         else log("RADIO: approchez du poste ou verifiez les API.") end
     end
 
-    if action and (action:match("^cook:[12]$") or action:match("^eat:[12]$")) then
-        startMeal(action:match("^(%a+):"),tonumber(action:sub(-1)))
-
-    end
     if action=="remember" then local ok,err=pcall(rememberLook); if not ok then log("LOOK: "..tostring(err)) end
     elseif action=="diagnostic" then diagnostics()
     elseif action=="bed:phone" then changeBedPose(PHONE)
     elseif action=="bed:rest" then changeBedPose(LOUNGE)
     elseif action and action:match("^nap:%d+$") and sleepHours[tonumber(action:sub(5))] then
         sleepLying(tonumber(action:sub(5)))
-    elseif action=="cancel_rest" then local food=rest and rest.recipe;stopRest(); log(food and "INFO: Preparation annulee." or "Repos annule via GameUI.")
+    elseif action=="cancel_rest" then stopRest(); log("Repos annule via GameUI.")
     elseif action=="reset" then B=readBindings(nil); commitBindings() end
     if action=="remove" then requestCleanup("retrait")
     elseif action=="create" and not camp then begin()
@@ -1937,5 +1827,5 @@ vise.on_unload(function(reason)
     end
     if not ok then log("Nettoyage incomplet : " .. tostring(err)) end
 end)
-log("v0.20.0 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
+log("v0.20.1 charge | menu "..B.menuKey.." | "..B.createKey.." installer | "..B.removeKey.." retirer | solo")
 if not menuSupported then log("HUD independant indisponible ; GameUI natif reste possible.") end
