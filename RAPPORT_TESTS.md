@@ -218,3 +218,11 @@ Compilation et validation stricte réussies, 190 noms de natives, aucun avertiss
 ## v0.18.0
 
 Compilation Luau et validation stricte de 196 noms de natives sans avertissement ni erreur. 90/90 scénarios Lua et 103/103 dans la suite Luau étendue. Tests du passage repos → téléphone → sommeil, du retour à la pose de repos, de l’estimation après minuit et de l’interruption par une autre tâche. Test C++ sur hôte simulé des cadrages, du délai de sécurité, de la caméra déjà occupée et du nettoyage. Compilation Windows x64, exports VISE et contenu ZIP contrôlés. Le rendu, les transitions physiques et le fonctionnement sur Victory restent à tester.
+
+## v0.20.0 • VISE
+
+Compilation Luau réussie. Validation stricte du profil VISE 1.0.2.1 sur 191 natives, sans erreur ni avertissement. 88 tests sous texlua et 101 tests avec la suite étendue Luau, qui inclut les précédents. Les tests de caisse ont été retirés avec le magasin. Les simulations couvrent les 12 langues, une empreinte signée, le changement de langue, la sélection manuelle, le couchage gratuit, le matériel, la cuisine et le sommeil.
+
+La correspondance des langues repose sur les observations publiées dans [NativeQuit](https://github.com/0xAuro/NativeQuit/blob/main/src/lang.rs). Aucune validation dans GTA VI. Vérifier les codes de langue, les glyphes, le cadrage, les poses, la manette et le passage du temps en jeu.
+
+SHA-256 du ZIP : e9449962c6014324dce37a63bf014d729de94a1dc579d62b42ebdca0eed23f75
